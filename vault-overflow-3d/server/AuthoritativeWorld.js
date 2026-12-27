@@ -186,6 +186,18 @@ export class AuthoritativeWorld {
     return { itemId, healed, apGained: item.ap || 0, foodGained: item.food || 0, waterGained: item.water || 0 };
   }
 
+  // Питьё из реки на западе (та же кривая русла, что в шейдере земли и на карте):
+  // только стоя в воде; мутная вода утоляет жажду, но слегка бьёт по здоровью.
+  drinkFromRiver(anonId) {
+    const p = this.players.get(anonId);
+    if (!p || p.hp <= 0) return null;
+    const riverX = -34 + Math.sin(p.z * 0.055) * 3;
+    if (Math.abs(p.x - riverX) > 2.6) return null;
+    p.water = Math.min(100, (p.water ?? 100) + 30);
+    p.hp = Math.max(1, p.hp - 3);
+    return { water: p.water, hp: p.hp };
+  }
+
   claimNpcGift(anonId, npcId) {
     if (!anonId || typeof npcId !== 'string' || !npcId) return false;
     const key = `${anonId}:${npcId}`;
@@ -460,10 +472,10 @@ export class AuthoritativeWorld {
       // Выживание как в FO76: еда и вода убывают со временем; обезвоживание
       // и голод медленно отнимают здоровье (реген выше при этом отключён).
       if (p.hp > 0) {
-        p.food = Math.max(0, (p.food ?? 100) - 0.05 * dt);
-        p.water = Math.max(0, (p.water ?? 100) - 0.08 * dt);
-        if (p.water <= 0) p.hp = Math.max(1, p.hp - 0.5 * dt);
-        else if (p.food <= 0) p.hp = Math.max(1, p.hp - 0.25 * dt);
+        p.food = Math.max(0, (p.food ?? 100) - 0.02 * dt);
+        p.water = Math.max(0, (p.water ?? 100) - 0.03 * dt);
+        if (p.water <= 0 && p.hp > 20) p.hp = Math.max(20, p.hp - 0.5 * dt);
+        else if (p.food <= 0 && p.hp > 20) p.hp = Math.max(20, p.hp - 0.25 * dt);
       }
     }
 

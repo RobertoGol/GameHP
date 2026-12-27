@@ -240,6 +240,10 @@ async function bootstrap() {
   bus.on('sfx:objective', () => sfx.objective());
   bus.on('sfx:down', () => sfx.down());
   bus.on('equip:updated', () => sfx.click());
+  bus.on('river:drink', () => {
+    net.send({ type: 'C2S_DRINK' });
+    bus.emit('ui:log', 'Вы напились из реки');
+  });
   bus.on('input:light_toggle', ({ active }) => {
     net.send({ type: 'C2S_LANTERN', active });
     hud.appendLog(active ? 'Фонарь включён (T — выключить)' : 'Фонарь выключен');

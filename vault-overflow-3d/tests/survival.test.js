@@ -25,6 +25,10 @@ test('выживание: еда и вода убывают, жажда отни
   p.water = 0; p.food = 50; p.hp = 50; p.lastDamageAt = 0;
   w.step(2);
   assert.ok(p.hp < 50, `starving hp=${p.hp}`);
+  // Выживание не добивает ниже 20 HP: в софтлок на 1 HP не попадаем
+  p.hp = 21;
+  w.step(10);
+  assert.equal(p.hp, 20);
   // Снапшот шага несёт еду/воду клиенту
   const snap = w.step(0.016);
   const me = snap.players.find((pl) => pl.anonId === 'anon-survival');
@@ -51,6 +55,17 @@ test('каталог и крафт: вода/еда есть, рецепты н�
   assert.ok((getItem('cooked_meat')?.food || 0) > 0);
   assert.ok(CraftingRecipes.purified_water);
   assert.ok(CraftingRecipes.canned_food);
+});
+
+test('река: пить можно только в русле, +30 воды', () => {
+  const { w, p } = makeWorld();
+  p.x = 20; p.z = 0; p.water = 10; p.hp = 50;
+  assert.equal(w.drinkFromRiver('anon-survival'), null);
+  assert.equal(p.water, 10);
+  p.x = -34 + Math.sin(0 * 0.055) * 3;
+  const r = w.drinkFromRiver('anon-survival');
+  assert.equal(p.water, 40);
+  assert.ok(r && p.hp === 47);
 });
 
 test('клиент: HUD и Pip-Boy STAT показывают еду/воду', () => {

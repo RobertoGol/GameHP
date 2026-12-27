@@ -32,6 +32,7 @@ export class CharacterView {
     this.container = document.getElementById('tab-stat');
     this.draft = this.#defaultDraft();
     this.subTab = 'status';
+    this._lastStatusKey = '';
 
     this.bus.on('pipboy:tab', (tab) => {
       if (tab === 'stat') {
@@ -41,6 +42,16 @@ export class CharacterView {
       }
     });
     this.bus.on('net:S2C_EQUIPMENT_SYNC', () => this.render());
+    // Живые цифры на экране СОСТОЯНИЕ: перерисовка только когда значения изменились
+    this.bus.on('net:S2C_WORLD_SNAPSHOT', () => {
+      if (this.subTab !== 'status' || !this.container || this.container.hidden) return;
+      const lp = this.world.localPlayer;
+      const key = `${Math.ceil(lp.hp)}/${Math.ceil(lp.ap)}/${Math.round(lp.food ?? 100)}/${Math.round(lp.water ?? 100)}`;
+      if (key !== this._lastStatusKey) {
+        this._lastStatusKey = key;
+        this.render();
+      }
+    });
   }
 
   #defaultDraft() {

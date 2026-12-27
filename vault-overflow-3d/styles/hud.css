@@ -193,3 +193,7 @@
 .event-log { position: fixed; top: 12px; left: 12px; width: 300px; height: auto; max-height: 124px; padding: 0; background: transparent; border: none; box-shadow: none; backdrop-filter: none; clip-path: none; text-shadow: 0 1px 3px #000; }
 .quick-dock { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); gap: 6px; }
 .quick-dock .dock-btn { padding: 5px 9px; font-size: 10px; background: rgba(0, 0, 0, 0.45); }
+
+/* Не сползаем под верхнюю полосу C.A.M.P.: лог идёт ниже неё, босс — тоже */
+.event-log { top: 54px; }
+.hud-boss-box { margin-top: 40px; }

@@ -438,7 +438,7 @@ export class MapView {
     this.canvas = document.createElement('canvas');
     this.canvas.width = SIZE;
     this.canvas.height = SIZE;
-    this.canvas.style.cssText = 'width:100%;height:auto;display:block;background:#0b1710';
+    this.canvas.style.cssText = 'height:100%;width:auto;max-width:100%;display:block;margin:0 auto;background:#0b1710';
     this.ctx = this.canvas.getContext('2d');
     this.container.appendChild(this.canvas);
 

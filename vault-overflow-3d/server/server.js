@@ -71,6 +71,8 @@ wss.on('connection', (ws) => {
       }
     } else if (packet.type === 'C2S_LANTERN') {
       world.setLantern(session.anonId, packet.active);
+    } else if (packet.type === 'C2S_DRINK') {
+      world.drinkFromRiver(session.anonId);
     } else if (packet.type === 'C2S_ACTION_SHIELD') {
       const shieldEvent = world.processShield(session.anonId, packet);
       if (shieldEvent) sessions.broadcast({ type: 'S2C_SHIELD_EVENT', ...shieldEvent });

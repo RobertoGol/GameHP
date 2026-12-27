@@ -22,6 +22,7 @@ export class PipBoyModal {
     // Esc у <dialog> закрывает окно мимо нашего close() — снимаем блокировку ввода.
     this.dialog.addEventListener('close', () => {
       this.input.uiBlocked = false;
+      this.bus.emit('pipboy:closed');
     });
 
     document.querySelectorAll('[data-action="pipboy"]').forEach((btn) => {

@@ -69,6 +69,9 @@ export class CampHudView {
       this.root.hidden = !this.active;
       if (this.active) this.render(true);
     });
+    // Под открытым Pip-Boy верхняя полоса не нужна — прячем, потом возвращаем
+    this.bus.on('pipboy:opened', () => { this.root.style.visibility = 'hidden'; });
+    this.bus.on('pipboy:closed', () => { this.root.style.visibility = this.active ? '' : 'hidden'; });
     this.bus.on('camp:placed', ({ itemId }) => {
       if (itemId) this.lastItemId = itemId;
       if (this.active) this.render(true);
