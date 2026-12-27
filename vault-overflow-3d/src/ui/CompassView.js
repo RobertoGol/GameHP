@@ -121,6 +121,27 @@ export class CompassView {
       }
     }
 
+    // Активное событие: пурпурный ромб EVENT (мигает), точку ставит main.js из снапшота.
+    if (this.world.eventPoint) {
+      const ep = this.world.eventPoint;
+      const rel = wrapAngle(headingTo(ep.x - p.x, ep.z - p.z) - yaw);
+      if (Math.abs(rel) <= SPAN_RAD) {
+        const x = cx + rel * pxPerRad;
+        const blink = Math.floor(Date.now() / 400) % 2 === 0;
+        ctx.fillStyle = blink ? '#ff4dd8' : '#b832a8';
+        ctx.beginPath();
+        ctx.moveTo(x, 18);
+        ctx.lineTo(x + 5, 24);
+        ctx.lineTo(x, 30);
+        ctx.lineTo(x - 5, 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.font = 'bold 8px system-ui, sans-serif';
+        ctx.fillStyle = '#ff8ae8';
+        ctx.fillText('EVENT', x, 11);
+      }
+    }
+
     // Центральная метка курса
     ctx.fillStyle = '#ffb84d';
     ctx.beginPath();

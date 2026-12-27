@@ -21,8 +21,12 @@ const KILL_REWARDS = {
   deathclaw:  { scrap: { nuclear: 2, steel: 4 }, itemId: 'fusion_core' }
 };
 
-// Мировое событие: защита точки у восточных руин (анонс -> волна -> награда участникам).
-const EVENT_POINT = { x: 20, z: -16 };
+// Мировые события: защита точки (анонс -> волна -> награда участникам), точки чередуются.
+const EVENT_POINTS = [
+  { x: 20, z: -16, title: 'Защитите руины' },
+  { x: 26, z: -26, title: 'Защитите водонапорную башню' },
+  { x: -20, z: -22, title: 'Защитите амбар' }
+];
 const EVENT_ANNOUNCE_MS = 20000;
 const EVENT_FIRST_DELAY_MS = 45000;
 const EVENT_INTERVAL_MS = 240000;
@@ -81,6 +85,7 @@ export class AuthoritativeWorld {
     this._campSeq = 0;
     this.event = null;
     this._eventSeq = 0;
+    this._eventPointIdx = 0;
     this._nextEventAt = Date.now() + EVENT_FIRST_DELAY_MS;
     this._eventRewardPending = [];
   }
@@ -329,11 +334,12 @@ export class AuthoritativeWorld {
 
   beginEvent() {
     if (this.event) return false;
+    const spot = EVENT_POINTS[this._eventPointIdx++ % EVENT_POINTS.length];
     this.event = {
-      title: 'Защитите руины',
+      title: spot.title,
       phase: 'announce',
       endsAt: Date.now() + EVENT_ANNOUNCE_MS,
-      point: { ...EVENT_POINT },
+      point: { x: spot.x, z: spot.z },
       enemyIds: []
     };
     return true;
@@ -351,9 +357,9 @@ export class AuthoritativeWorld {
         id: `event_${++this._eventSeq}_${spec.type}`,
         name: spec.name,
         type: spec.type,
-        x: EVENT_POINT.x + spec.dx,
+        x: this.event.point.x + spec.dx,
         y: spec.y,
-        z: EVENT_POINT.z + spec.dz,
+        z: this.event.point.z + spec.dz,
         hp: spec.hp,
         maxHp: spec.hp,
         radius: spec.radius,

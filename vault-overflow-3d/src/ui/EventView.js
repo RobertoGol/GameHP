@@ -27,7 +27,7 @@ export class EventView {
     this.bannerTitle.textContent = PostModel.sanitize(ev.title || 'EVENT');
     if (ev.phase === 'announce') {
       const secs = Math.max(0, Math.ceil((ev.endsAt - Date.now()) / 1000));
-      this.bannerSub.textContent = `Точка у восточных руин — враги через ${secs} с. Подойдите ближе!`;
+      this.bannerSub.textContent = `Точка — пурпурная метка EVENT на компасе. Враги через ${secs} с!`;
     } else if (ev.phase === 'active') {
       this.bannerSub.textContent = `Врагов осталось: ${ev.remaining}`;
     }

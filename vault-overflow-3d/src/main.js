@@ -65,14 +65,18 @@ uniform float u_fogScale;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   vec3 N = normalize(v_norm);
+  float sunPhase = 0.85 + u_time * 0.026;
+  float sunSin = sin(sunPhase);
+  float dayFactor = smoothstep(-0.22, 0.38, sunSin);
   vec3 L = normalize(vec3(0.5, 0.9, 0.4));
   float d = max(dot(N, L), 0.25);
   if (u_type == 4) {
     vec3 dir = normalize(v_localPos);
     float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 col = mix(vec3(0.84, 0.76, 0.60), vec3(0.35, 0.55, 0.76), pow(h, 1.25));
+    vec3 col = mix(mix(vec3(0.10, 0.12, 0.17), vec3(0.84, 0.76, 0.60), dayFactor),
+                   mix(vec3(0.02, 0.04, 0.10), vec3(0.35, 0.55, 0.76), dayFactor), pow(h, 1.25));
     float sun = pow(max(dot(dir, normalize(vec3(-0.45, 0.16, -0.88))), 0.0), 24.0);
-    col += vec3(1.0, 0.72, 0.42) * sun * 0.4;
+    col += vec3(1.0, 0.72, 0.42) * sun * 0.4 * smoothstep(-0.08, 0.12, sunSin);
     gl_FragColor = vec4(col, 1.0);
     return;
   }
@@ -84,7 +88,8 @@ void main() {
     float dash = step(0.45, fract(v_worldPos.z * 0.085)) * (1.0 - smoothstep(0.10, 0.20, abs(v_worldPos.x))) * road;
     surf = mix(surf, vec3(0.58, 0.44, 0.16), dash * 0.8);
     float fog = exp(-length(v_worldPos.xz - u_camPos.xz) * u_fogScale * 0.025);
-    gl_FragColor = vec4(mix(vec3(0.58, 0.66, 0.58), surf, clamp(fog, 0.25, 1.0)), 1.0);
+    surf *= mix(0.45, 1.0, dayFactor);
+    gl_FragColor = vec4(mix(mix(vec3(0.10, 0.13, 0.16), vec3(0.58, 0.66, 0.58), dayFactor), surf, clamp(fog, 0.25, 1.0)), 1.0);
     return;
   }
   if (u_type == 2) {
@@ -97,7 +102,7 @@ void main() {
     gl_FragColor = vec4(u_color * 1.3, clamp(0.15 + f * 0.75, 0.0, 0.9));
     return;
   }
-  gl_FragColor = vec4(u_color * d, 1.0);
+  gl_FragColor = vec4(u_color * d * mix(0.5, 1.0, dayFactor), 1.0);
 }`;
 
 function showFatal(err) {
@@ -292,6 +297,7 @@ async function bootstrap() {
       if (local) local.collected = Boolean(serverLoot.collected);
     }
     if (Array.isArray(snap.campObjects)) world.campObjects = snap.campObjects;
+    world.eventPoint = snap.event?.point || null;
   });
   bus.on('net:S2C_BLOCK_MINED', ({ block }) => ledger.addConfirmedBlock(block));
 

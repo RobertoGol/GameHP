@@ -49,33 +49,50 @@ float hexGrid(vec2 uv) {
 void main() {
   vec3 N = normalize(v_norm);
 
+  // Цикл дня/ночи: полный круг ~4 мин, старт утром. dayFactor: 0 = ночь, 1 = день.
+  float sunPhase = 0.85 + u_time * 0.026;
+  float sunSin = sin(sunPhase);
+  float dayFactor = smoothstep(-0.22, 0.38, sunSin);
+  vec3 sunDir = normalize(vec3(cos(sunPhase) * 0.62, sunSin, -0.78));
+
   // Режим 4: дневное небо Аппалачей — голубая дымка, мягкие облака, солнце сквозь дымку.
   if (u_type == 4) {
     vec3 dir = normalize(v_localPos);
     float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
 
-    vec3 horizon = vec3(0.84, 0.76, 0.60);
-    vec3 zenith = vec3(0.35, 0.55, 0.76);
+    vec3 horizon = mix(vec3(0.10, 0.12, 0.17), vec3(0.84, 0.76, 0.60), dayFactor);
+    vec3 zenith = mix(vec3(0.02, 0.04, 0.10), vec3(0.35, 0.55, 0.76), dayFactor);
     vec3 col = mix(horizon, zenith, pow(h, 1.25));
 
-    vec3 sunDir = normalize(vec3(-0.45, 0.30, -0.88));
     float sunAmount = max(dot(dir, sunDir), 0.0);
-    col += vec3(1.0, 0.85, 0.58) * pow(sunAmount, 140.0) * 0.9;
-    col += vec3(0.95, 0.78, 0.52) * pow(sunAmount, 6.0) * 0.14;
+    float sunVisible = smoothstep(-0.08, 0.12, sunSin);
+    col += vec3(1.0, 0.85, 0.58) * pow(sunAmount, 140.0) * 0.9 * sunVisible;
+    col += vec3(0.95, 0.78, 0.52) * pow(sunAmount, 6.0) * 0.14 * sunVisible;
+    // Закатное/рассветное свечение у горизонта
+    float lowSun = 1.0 - smoothstep(0.0, 0.45, abs(sunSin));
+    float sunsetAim = max(dot(dir, normalize(vec3(sunDir.x, 0.12, sunDir.z))), 0.0);
+    col += vec3(0.95, 0.45, 0.18) * pow(sunsetAim, 3.0) * lowSun * 0.55;
 
     vec2 cloudUv = dir.xz / max(dir.y + 0.18, 0.12) * 1.35 + vec2(u_time * 0.008, 0.0);
     float clouds = fbm(cloudUv * 1.6);
     float cloudMask = smoothstep(0.46, 0.72, clouds) * smoothstep(0.02, 0.28, dir.y);
-    col = mix(col, vec3(0.95, 0.94, 0.89), cloudMask * 0.6);
+    col = mix(col, vec3(0.95, 0.94, 0.89), cloudMask * 0.6 * (0.25 + 0.75 * dayFactor));
 
-    col = mix(vec3(0.58, 0.66, 0.58), col, smoothstep(-0.08, 0.02, dir.y));
+    // Звёзды ночью
+    vec3 starCell = floor(dir * 220.0);
+    float starHash = fract(sin(dot(starCell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float stars = step(0.997, starHash) * (1.0 - dayFactor) * smoothstep(0.05, 0.45, dir.y);
+    col += vec3(0.9, 0.95, 1.0) * stars * 0.8;
+
+    vec3 horizonFog = mix(vec3(0.10, 0.13, 0.16), vec3(0.58, 0.66, 0.58), dayFactor);
+    col = mix(horizonFog, col, smoothstep(-0.08, 0.02, dir.y));
     gl_FragColor = vec4(col, 1.0);
     return;
   }
 
   vec3 V = normalize(u_camPos - v_worldPos);
   float camDist = length(u_camPos - v_worldPos);
-  vec3 fogColor = vec3(0.58, 0.66, 0.58);
+  vec3 fogColor = mix(vec3(0.09, 0.12, 0.15), vec3(0.58, 0.66, 0.58), dayFactor);
 
   // Режим 1: земля — сочная зелень, осенние пятна, скальные выходы, река, шоссе.
   if (u_type == 1) {
@@ -125,6 +142,7 @@ void main() {
     float edgeLine = (1.0 - smoothstep(0.06, 0.16, abs(abs(v_worldPos.x) - roadHalf + 0.3))) * roadMask;
     surface = mix(surface, vec3(0.58, 0.56, 0.48), edgeLine * 0.35);
 
+    surface *= mix(0.42, 1.0, dayFactor);
     float fog = exp(-camDist * u_fogScale * 0.013);
     gl_FragColor = vec4(mix(fogColor, surface, clamp(fog, 0.30, 1.0)), 1.0);
     return;
@@ -156,11 +174,12 @@ void main() {
   }
 
   // Режим 0: Стандартный рендер объектов + голубая дымка по расстоянию (слои гор).
-  vec3 L = normalize(vec3(-0.45, 0.75, -0.55));
+  vec3 L = normalize(vec3(sunDir.x, max(sunDir.y, 0.25), sunDir.z));
   float diff = max(dot(N, L), 0.30);
   vec3 H = normalize(L + V);
   float spec = pow(max(dot(N, H), 0.0), 28.0);
-  vec3 lit = u_color * diff * vec3(1.06, 1.02, 0.94) + vec3(0.18) * spec;
+  vec3 lit = u_color * diff * vec3(1.06, 1.02, 0.94) + vec3(0.18) * spec * dayFactor;
+  lit *= mix(0.42, 1.0, dayFactor) * mix(vec3(0.65, 0.78, 1.10), vec3(1.0), dayFactor);
 
   float fogFactor = clamp(1.0 - exp(-camDist * u_fogScale * 0.009), 0.0, 0.66);
   gl_FragColor = vec4(mix(lit, fogColor, fogFactor), 1.0);
