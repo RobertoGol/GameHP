@@ -152,3 +152,10 @@
   font-size: 15px;
   line-height: 1.5;
 }
+
+/* FO76: задачи справа без коробки, компас и подсказка над нижними плашками */
+#objective { top: 14px; right: 16px; max-width: 320px; padding: 0; text-align: right; text-shadow: 0 1px 4px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+#objective-text { color: #eaffea; }
+#objective-text::before { content: '◆ '; color: var(--accent-amber, #ffb84d); }
+#compass-wrap { bottom: 58px; }
+#tutorial-hint { bottom: 112px; }

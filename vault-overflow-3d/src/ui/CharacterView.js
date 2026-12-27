@@ -1,7 +1,9 @@
 import { PostModel } from '../qna/PostModel.js';
+import { getItem, armorRatingFor } from '../../shared/ItemCatalog.js';
 
-// Редактор персонажа во вкладке STAT: имя, S.P.E.C.I.A.L. (карточки-степперы),
-// цвет комбинезона и аксессуары. Сохранение — событием 'profile:save' в main.js.
+// Вкладка STAT в Pip-Boy (как в FO76): подвкладки «СОСТОЯНИЕ» (статус жителя,
+// экипировка, HP/AP) и «S.P.E.C.I.A.L.» (редактор персонажа). Сохранение —
+// событием 'profile:save' в main.js.
 
 const SPECIAL = [
   ['strength', 'СИЛА', 'S'],
@@ -29,9 +31,11 @@ export class CharacterView {
     this.bus = eventBus;
     this.container = document.getElementById('tab-stat');
     this.draft = this.#defaultDraft();
+    this.subTab = 'status';
 
     this.bus.on('pipboy:tab', (tab) => {
       if (tab === 'stat') {
+        this.subTab = 'status';
         this.draft = this.#draftFromProfile();
         this.render();
       }
@@ -63,77 +67,153 @@ export class CharacterView {
     return SPECIAL.reduce((sum, [key]) => sum + (this.draft.special[key] || 0), 0);
   }
 
+  #statusHtml() {
+    const lp = this.world.localPlayer || {};
+    const profile = this.world.profile || lp.profile;
+    const special = { ...this.#defaultDraft().special, ...(profile?.special || {}) };
+    const eq = this.world.equipment || {};
+    const hp = Math.max(0, Math.ceil(lp.hp ?? 100));
+    const maxHp = lp.maxHp || 100;
+    const ap = Math.max(0, Math.ceil(lp.ap ?? 100));
+    const maxAp = lp.maxAp || 100;
+    const name = PostModel.sanitize(profile?.name || this.draft.name || 'ЖИТЕЛЬ');
+    const weaponName = PostModel.sanitize(getItem(eq.weaponId)?.name || '—');
+    const armorNames = (eq.armorIds || []).map((id) => PostModel.sanitize(getItem(id)?.name || id));
+    const modNames = (eq.mods || []).map((id) => PostModel.sanitize(getItem(id)?.name || id));
+    const stimpaks = (this.world.inventory?.items || []).filter((id) => id === 'stimpak').length;
+    const quick = SPECIAL.map(([key, , letter]) =>
+      `<div class="stat-quick-cell"><span class="q-letter">${letter}</span>${special[key] ?? 4}</div>`).join('');
+    const list = (arr) => (arr.length
+      ? arr.map((n) => `<div class="stat-status-row"><span>${n}</span></div>`).join('')
+      : '<div class="stat-status-row"><span style="opacity:0.7">—</span></div>');
+
+    return `
+      <div class="stat-status">
+        <div>
+          <div class="stat-status-title">СОСТОЯНИЕ</div>
+          <div class="stat-status-row"><span>ЗДОРОВЬЕ</span><b class="hud-mono">${hp}/${maxHp}</b></div>
+          <div class="bar-track stat-status-bar"><div class="bar-fill-hp" style="width:${(hp / maxHp) * 100}%"></div></div>
+          <div class="stat-status-row"><span>ДЕЙСТВИЯ (AP)</span><b class="hud-mono">${ap}/${maxAp}</b></div>
+          <div class="bar-track stat-status-bar"><div class="bar-fill-ap" style="width:${(ap / maxAp) * 100}%"></div></div>
+          <div class="stat-status-row"><span>СТИМПИМ</span><b class="hud-mono">x${stimpaks}</b></div>
+          <div class="stat-status-row"><span>ЗАЩИТА</span><b class="hud-mono">${armorRatingFor(eq.armorIds || [])}</b></div>
+        </div>
+        <div class="stat-figure">
+          <div class="stat-figure-ring" aria-hidden="true">☢</div>
+          <div class="stat-figure-name">${name}</div>
+          <div class="stat-figure-sub">ЖИТЕЛЬ · УБЕЖИЩЕ 76</div>
+          <div class="stat-quick-special">${quick}</div>
+        </div>
+        <div>
+          <div class="stat-status-title">ЭКИПИРОВКА</div>
+          <div class="stat-status-row"><span>ОРУЖИЕ</span></div>
+          <div class="stat-status-row"><span class="accent-amber">${weaponName}</span></div>
+          <div class="stat-status-row"><span>БРОНЯ</span></div>
+          ${list(armorNames)}
+          <div class="stat-status-row"><span>МОДЫ</span></div>
+          ${list(modNames)}
+        </div>
+      </div>
+      <div class="stat-status-bottom">
+        <div>
+          <div class="stat-status-row"><span>HP</span><b class="hud-mono">${hp}/${maxHp}</b></div>
+          <div class="bar-track"><div class="bar-fill-hp" style="width:${(hp / maxHp) * 100}%"></div></div>
+        </div>
+        <div>
+          <div class="stat-status-row"><span>AP</span><b class="hud-mono">${ap}/${maxAp}</b></div>
+          <div class="bar-track"><div class="bar-fill-ap" style="width:${(ap / maxAp) * 100}%"></div></div>
+        </div>
+      </div>`;
+  }
+
   render() {
     if (!this.container) return;
-    const cards = SPECIAL.map(([key, label, letter]) => {
-      const value = this.draft.special[key] ?? 4;
-      return `
-        <div class="special-card" data-key="${key}">
-          <div class="special-letter">${letter}</div>
-          <div class="special-label">${label}</div>
-          <div class="special-controls">
-            <button type="button" class="special-btn" data-step="-1" data-key="${key}" ${value <= 1 ? 'disabled' : ''}>−</button>
-            <span class="special-value hud-mono">${value}</span>
-            <button type="button" class="special-btn" data-step="1" data-key="${key}" ${value >= 10 || this.#spent() >= SPECIAL_BUDGET ? 'disabled' : ''}>+</button>
+    const subtabs = `
+      <div class="stat-subtabs">
+        <button type="button" class="stat-subtab ${this.subTab === 'status' ? 'active' : ''}" data-subtab="status">СОСТОЯНИЕ</button>
+        <button type="button" class="stat-subtab ${this.subTab === 'special' ? 'active' : ''}" data-subtab="special">S.P.E.C.I.A.L.</button>
+      </div>`;
+
+    if (this.subTab === 'status') {
+      this.container.innerHTML = subtabs + this.#statusHtml();
+    } else {
+      const cards = SPECIAL.map(([key, label, letter]) => {
+        const value = this.draft.special[key] ?? 4;
+        return `
+          <div class="special-card" data-key="${key}">
+            <div class="special-letter">${letter}</div>
+            <div class="special-label">${label}</div>
+            <div class="special-controls">
+              <button type="button" class="special-btn" data-step="-1" data-key="${key}" ${value <= 1 ? 'disabled' : ''}>−</button>
+              <span class="special-value hud-mono">${value}</span>
+              <button type="button" class="special-btn" data-step="1" data-key="${key}" ${value >= 10 || this.#spent() >= SPECIAL_BUDGET ? 'disabled' : ''}>+</button>
+            </div>
+            <div class="special-bar"><div class="special-bar-fill" style="width:${value * 10}%"></div></div>
+          </div>`;
+      }).join('');
+
+      const swatches = SUIT_PRESETS.map(([label, color], i) => {
+        const active = this.draft.suitColor.every((c, j) => Math.abs(c - color[j]) < 0.01);
+        const rgb = color.map((c) => Math.round(c * 255)).join(',');
+        return `<button type="button" class="suit-swatch ${active ? 'active' : ''}" data-swatch="${i}" title="${label}" style="--swatch:rgb(${rgb})"></button>`;
+      }).join('');
+
+      this.container.innerHTML = subtabs + `
+        <div class="stat-editor">
+          <div class="stat-section">
+            <label class="stat-label" for="char-name">ПОЗЫВНОЙ ЖИТЕЛЯ</label>
+            <input id="char-name" class="stat-input" maxlength="24" value="${PostModel.sanitize(this.draft.name)}" autocomplete="off">
           </div>
-          <div class="special-bar"><div class="special-bar-fill" style="width:${value * 10}%"></div></div>
-        </div>`;
-    }).join('');
+          <div class="stat-section">
+            <div class="stat-label">S.P.E.C.I.A.L. <span class="hud-mono accent-amber">${this.#spent()}/${SPECIAL_BUDGET}</span></div>
+            <div class="special-grid">${cards}</div>
+          </div>
+          <div class="stat-section">
+            <label class="stat-label">ЦВЕТ КОМБИНЕЗОНА</label>
+            <div class="suit-swatches">${swatches}</div>
+          </div>
+          <div class="stat-section stat-accessories">
+            <label><input type="checkbox" id="acc-backpack" ${this.draft.accessories.backpack ? 'checked' : ''}> Рюкзак</label>
+            <label><input type="checkbox" id="acc-hat" ${this.draft.accessories.hat ? 'checked' : ''}> Шляпа</label>
+          </div>
+          <button type="button" id="btn-save-profile" class="craft-execute-btn">СОХРАНИТЬ ПРОФИЛЬ</button>
+          <p class="stat-hint">Профиль применяется сразу и рассылается другим игрокам: имя, цвет комбинезона, рюкзак и шляпа видны в мире.</p>
+        </div>
+      `;
 
-    const swatches = SUIT_PRESETS.map(([label, color], i) => {
-      const active = this.draft.suitColor.every((c, j) => Math.abs(c - color[j]) < 0.01);
-      const rgb = color.map((c) => Math.round(c * 255)).join(',');
-      return `<button type="button" class="suit-swatch ${active ? 'active' : ''}" data-swatch="${i}" title="${label}" style="--swatch:rgb(${rgb})"></button>`;
-    }).join('');
+      this.container.querySelectorAll('.special-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.key;
+          const step = Number(btn.dataset.step);
+          const next = Math.max(1, Math.min(10, (this.draft.special[key] || 4) + step));
+          if (step > 0 && this.#spent() >= SPECIAL_BUDGET) return;
+          this.draft.special[key] = next;
+          this.render();
+        });
+      });
+      this.container.querySelectorAll('[data-swatch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.draft.suitColor = [...SUIT_PRESETS[Number(btn.dataset.swatch)][1]];
+          this.render();
+        });
+      });
 
-    this.container.innerHTML = `
-      <div class="stat-editor">
-        <div class="stat-section">
-          <label class="stat-label" for="char-name">ПОЗЫВНОЙ ЖИТЕЛЯ</label>
-          <input id="char-name" class="stat-input" maxlength="24" value="${PostModel.sanitize(this.draft.name)}" autocomplete="off">
-        </div>
-        <div class="stat-section">
-          <div class="stat-label">S.P.E.C.I.A.L. <span class="hud-mono accent-amber">${this.#spent()}/${SPECIAL_BUDGET}</span></div>
-          <div class="special-grid">${cards}</div>
-        </div>
-        <div class="stat-section">
-          <label class="stat-label">ЦВЕТ КОМБИНЕЗОНА</label>
-          <div class="suit-swatches">${swatches}</div>
-        </div>
-        <div class="stat-section stat-accessories">
-          <label><input type="checkbox" id="acc-backpack" ${this.draft.accessories.backpack ? 'checked' : ''}> Рюкзак</label>
-          <label><input type="checkbox" id="acc-hat" ${this.draft.accessories.hat ? 'checked' : ''}> Шляпа</label>
-        </div>
-        <button type="button" id="btn-save-profile" class="craft-execute-btn">СОХРАНИТЬ ПРОФИЛЬ</button>
-        <p class="stat-hint">Профиль применяется сразу и рассылается другим игрокам: имя, цвет комбинезона, рюкзак и шляпа видны в мире.</p>
-      </div>
-    `;
+      const nameInput = this.container.querySelector('#char-name');
+      nameInput?.addEventListener('input', () => { this.draft.name = nameInput.value; });
+      this.container.querySelector('#acc-backpack')?.addEventListener('change', (e) => { this.draft.accessories.backpack = e.target.checked; });
+      this.container.querySelector('#acc-hat')?.addEventListener('change', (e) => { this.draft.accessories.hat = e.target.checked; });
 
-    this.container.querySelectorAll('.special-btn').forEach((btn) => {
+      this.container.querySelector('#btn-save-profile')?.addEventListener('click', () => {
+        this.draft.name = (this.draft.name || '').trim().slice(0, 24) || 'ЖИТЕЛЬ';
+        this.bus.emit('profile:save', JSON.parse(JSON.stringify(this.draft)));
+      });
+    }
+
+    this.container.querySelectorAll('[data-subtab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const key = btn.dataset.key;
-        const step = Number(btn.dataset.step);
-        const next = Math.max(1, Math.min(10, (this.draft.special[key] || 4) + step));
-        if (step > 0 && this.#spent() >= SPECIAL_BUDGET) return;
-        this.draft.special[key] = next;
+        this.subTab = btn.dataset.subtab;
         this.render();
       });
-    });
-    this.container.querySelectorAll('[data-swatch]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.draft.suitColor = [...SUIT_PRESETS[Number(btn.dataset.swatch)][1]];
-        this.render();
-      });
-    });
-
-    const nameInput = this.container.querySelector('#char-name');
-    nameInput?.addEventListener('input', () => { this.draft.name = nameInput.value; });
-    this.container.querySelector('#acc-backpack')?.addEventListener('change', (e) => { this.draft.accessories.backpack = e.target.checked; });
-    this.container.querySelector('#acc-hat')?.addEventListener('change', (e) => { this.draft.accessories.hat = e.target.checked; });
-
-    this.container.querySelector('#btn-save-profile')?.addEventListener('click', () => {
-      this.draft.name = (this.draft.name || '').trim().slice(0, 24) || 'ЖИТЕЛЬ';
-      this.bus.emit('profile:save', JSON.parse(JSON.stringify(this.draft)));
     });
   }
 }

@@ -27,33 +27,15 @@
   <div id="vats-overlay" class="vats-layer" aria-hidden="true"></div>
 
   <header class="hud-top">
-    <section class="hud-status-box vault-panel">
-      <div class="hud-row">
-        <span class="hud-label">DWELLER ID</span>
-        <span id="hud-anon-id" class="hud-mono accent-amber">ANON_0x0000</span>
-      </div>
-      <div class="hud-bar-group">
-        <div class="hud-row"><span>HP</span><span id="hud-hp-val" class="hud-mono">100/100</span></div>
-        <div class="bar-track"><div id="hud-hp-bar" class="bar-fill-hp"></div></div>
-      </div>
-      <div class="hud-bar-group">
-        <div class="hud-row"><span>AP / SHIELD</span><span id="hud-ap-val" class="hud-mono">100/100</span></div>
-        <div class="bar-track"><div id="hud-ap-bar" class="bar-fill-ap"></div></div>
-      </div>
-      <div class="hud-row hud-stats-footer">
-        <span>KARMA: <b id="hud-karma" class="hud-mono">0</b></span>
-        <span>BLOCKS: <b id="hud-blocks" class="hud-mono">1</b></span>
-        <span>ОРУЖИЕ: <b id="hud-weapon" class="hud-mono accent-amber">PLASMA RIFLE</b></span>
-      </div>
-    </section>
+    
 
-    <section id="hud-boss-box" class="hud-boss-box vault-panel" hidden>
+    <section id="hud-boss-box" class="hud-boss-box" hidden>
       <div class="boss-subtitle">❖ ЦЕЛЬ ❖</div>
       <div id="hud-boss-name" class="boss-title">SENTRY BOT MK.IV</div>
       <div class="bar-track"><div id="hud-boss-bar" class="bar-fill-danger"></div></div>
     </section>
 
-    <section id="objective" class="vault-panel">
+    <section id="objective">
       <div class="objective-title">ЗАДАЧА ЖИТЕЛЯ</div>
       <div id="objective-text">Осмотритесь…</div>
       <div id="objective-step">ЭТАП 1 / 6</div>
@@ -110,7 +92,24 @@
   </div>
 
   <footer class="hud-bottom">
-    <div id="event-log" class="event-log vault-panel"></div>
+    <div id="event-log" class="event-log"></div>
+
+    <section class="hud-plate hud-plate-left" aria-label="Состояние жителя">
+      <div class="hud-plate-row">
+        <div class="hud-plate-icon" aria-hidden="true">☢</div>
+        <div class="hud-plate-id">
+          <div id="hud-anon-id" class="hud-plate-name">ANON_0x0000</div>
+          <div class="hud-plate-sub">ЖИТЕЛЬ · УБЕЖИЩЕ 76</div>
+        </div>
+      </div>
+      <div class="hud-plate-bar">
+        <span class="hud-plate-tag">HP</span>
+        <div class="bar-track hud-track-thin"><div id="hud-hp-bar" class="bar-fill-hp"></div></div>
+        <span id="hud-hp-val" class="hud-mono">100/100</span>
+      </div>
+      <div class="hud-plate-meta">КАРМА <b id="hud-karma" class="hud-mono">0</b> · БЛОКИ <b id="hud-blocks" class="hud-mono">1</b></div>
+    </section>
+
     <nav class="quick-dock">
       <button type="button" data-action="shield" class="dock-btn">[SPACE] ЩИТ</button>
       <button type="button" data-action="vats" class="dock-btn">[Q] V.A.T.S.</button>
@@ -119,6 +118,18 @@
       <button type="button" data-action="menu" class="dock-btn">[ESC] МЕНЮ</button>
       <button type="button" data-action="pipboy" class="dock-btn accent-btn">[TAB] PIP-BOY</button>
     </nav>
+
+    <section class="hud-plate hud-plate-right" aria-label="Оружие и энергия">
+      <div class="hud-plate-weapon">
+        <span class="hud-plate-tag">ОРУЖИЕ</span>
+        <b id="hud-weapon" class="hud-mono accent-amber">PLASMA RIFLE</b>
+      </div>
+      <div id="hud-ap-val" class="hud-plate-ammo hud-mono">100/100</div>
+      <div class="hud-plate-bar">
+        <div class="bar-track hud-track-ap"><div id="hud-ap-bar" class="bar-fill-ap"></div></div>
+        <span class="hud-plate-tag">AP</span>
+      </div>
+    </section>
   </footer>
 
   <dialog id="workbench-modal" class="modal-shell vault-panel">
@@ -132,11 +143,11 @@
   <dialog id="pipboy-modal" class="modal-shell crt-screen">
     <div class="modal-header">
       <div class="pip-tabs" role="tablist">
-        <button type="button" class="pip-tab active" data-tab="qna">ANON OVERFLOW</button>
-        <button type="button" class="pip-tab" data-tab="stat">STAT</button>
-        <button type="button" class="pip-tab" data-tab="map">MAP</button>
-        <button type="button" class="pip-tab" data-tab="chain">PROOF-OF-CODE LEDGER</button>
-        <button type="button" class="pip-tab" data-tab="inv">ITEMS</button>
+        <button type="button" class="pip-tab active" data-tab="stat">СТАТУС</button>
+        <button type="button" class="pip-tab" data-tab="inv">ПРЕДМЕТЫ</button>
+        <button type="button" class="pip-tab" data-tab="map">КАРТА</button>
+        <button type="button" class="pip-tab" data-tab="qna">ЛЕНТА</button>
+        <button type="button" class="pip-tab" data-tab="chain">БЛОКИ</button>
       </div>
       <button type="button" data-close="pipboy-modal" class="close-btn">[ESC]</button>
     </div>
@@ -147,6 +158,7 @@
     <div id="tab-map" class="pip-view" hidden></div>
     <div id="tab-chain" class="pip-view" hidden></div>
     <div id="tab-inv" class="pip-view" hidden></div>
+    <div class="pipboy-hints"><span>TAB — открыть/закрыть</span><span>I — предметы</span><span>M — карта</span><span>0 — звук</span></div>
   </dialog>
 
   <dialog id="npc-dialog" class="modal-shell vault-panel">

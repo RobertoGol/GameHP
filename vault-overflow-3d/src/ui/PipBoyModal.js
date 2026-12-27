@@ -2,7 +2,7 @@ export class PipBoyModal {
   constructor(inputManager, eventBus) {
     this.input = inputManager;
     this.bus = eventBus;
-    this.lastTab = 'qna'; // Tab открывает последнюю вкладку (как в FO76)
+    this.lastTab = 'stat'; // Tab открывает последнюю вкладку (по умолчанию — СТАТУС, как в FO76)
     this.dialog = document.getElementById('pipboy-modal');
     this.views = {
       qna: document.getElementById('tab-qna'),
@@ -37,7 +37,7 @@ export class PipBoyModal {
     });
   }
 
-  open(tabName = 'qna') {
+  open(tabName = 'stat') {
     if (!this.dialog.open) {
       try {
         this.dialog.showModal();

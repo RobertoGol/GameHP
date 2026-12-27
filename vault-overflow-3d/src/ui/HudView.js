@@ -49,6 +49,8 @@ export class HudView {
     this.els.hpBar.classList.toggle('low', hpRatio < 0.3);
     this.els.apVal.textContent = `${Math.ceil(player.ap)}/${player.maxAp}`;
     this.els.apBar.style.width = `${(player.ap / player.maxAp) * 100}%`;
+    const profileName = player.profile?.name;
+    if (profileName) this.els.anonId.textContent = profileName.toUpperCase();
   }
 
   updateBoss(enemy) {

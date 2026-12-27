@@ -46,6 +46,7 @@ export class InventoryView {
     this.bus = eventBus;
     this.container = document.getElementById('tab-inv');
     this.selectedId = 'plasma_rifle';
+    this.filter = 'all';
 
     this.bus.on('inv:updated', () => this.render());
     this.bus.on('equip:updated', () => this.render());
@@ -153,6 +154,7 @@ export class InventoryView {
     `).join('');
 
     const sections = CATEGORY_TITLES.map(([category, title]) => {
+      if (this.filter !== 'all' && this.filter !== category) return '';
       const owned = Object.values(ItemCatalog).filter((it) => it.category === category && counts.has(it.id));
       if (!owned.length) return '';
       const rows = owned.map((item) => {
@@ -180,6 +182,9 @@ export class InventoryView {
     const weaponItem = getItem(eq.weaponId);
     const totalArmor = armorRatingFor(eq.armorIds || []);
 
+    const totalWeight = (items || []).reduce((sum, id) => sum + (getItem(id)?.weight || 0), 0);
+    const filtersHtml = `<div class="inv-filters">${[['all', 'ВСЕ'], ...CATEGORY_TITLES].map(([key, label]) => `<button type="button" class="inv-filter ${this.filter === key ? 'active' : ''}" data-filter="${key}">${label}</button>`).join('')}</div>`;
+
     this.container.innerHTML = `
       <div class="qna-layout">
         <div class="qna-feed-col item-col">
@@ -189,7 +194,9 @@ export class InventoryView {
             <div class="scrap-req-row"><span>ОРУЖИЕ</span><span class="hud-mono">${PostModel.sanitize(weaponItem?.name || '—')}</span></div>
             <div class="scrap-req-row"><span>БРОНЯ</span><span class="hud-mono">${totalArmor}</span></div>
             <div class="scrap-req-row"><span>МОДЫ</span><span class="hud-mono">${(eq.mods || []).length}/2</span></div>
+            <div class="scrap-req-row"><span>ВЕС</span><span class="hud-mono">${totalWeight}</span></div>
           </div>
+          ${filtersHtml}
           ${sections || '<span style="opacity:0.7">Пусто — собирайте хлам в пустоши и крафтите на верстаках</span>'}
         </div>
         <div class="qna-form-col item-col">
@@ -198,6 +205,9 @@ export class InventoryView {
       </div>
     `;
 
+    this.container.querySelectorAll('[data-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => { this.filter = btn.dataset.filter; this.render(); });
+    });
     this.container.querySelectorAll('[data-inspect]').forEach((el) => {
       el.addEventListener('click', () => { this.selectedId = el.dataset.inspect; this.render(); });
     });
