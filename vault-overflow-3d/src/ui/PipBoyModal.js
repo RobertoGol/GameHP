@@ -52,6 +52,11 @@ export class PipBoyModal {
     document.querySelectorAll('.pip-tab').forEach((tabBtn) => {
       tabBtn.addEventListener('click', () => this.switchTab(tabBtn.dataset.tab));
     });
+
+    // Физические боковые кнопки на корпусе (как СТАТ/ITEM/DATA в FO76)
+    document.querySelectorAll('.pip-side-btn').forEach((btn) => {
+      btn.addEventListener('click', () => this.switchTab(btn.dataset.tab));
+    });
   }
 
   open(tabName = 'stat') {
@@ -75,6 +80,9 @@ export class PipBoyModal {
   switchTab(tabName) {
     this.lastTab = tabName;
     document.querySelectorAll('.pip-tab').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === tabName);
+    });
+    document.querySelectorAll('.pip-side-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.tab === tabName);
     });
     for (const [key, el] of Object.entries(this.views)) {

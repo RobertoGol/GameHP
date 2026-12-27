@@ -100,3 +100,58 @@ dialog.modal-shell::after { background: repeating-linear-gradient(0deg, rgba(0,0
 /* Механические счётчики даты/часов на корпусе под экраном */
 .pipboy-counters { display: flex; gap: 10px; justify-content: center; padding: 6px 18px 10px; background: var(--bg-panel); border-top: 1px solid var(--border-dim); }
 .pip-counter { background: #070d08; border: 1px solid #2c5f3a; box-shadow: inset 0 2px 6px rgba(0,0,0,0.8); color: #d8ecc8; font-family: ui-monospace, monospace; letter-spacing: 3px; padding: 3px 12px; font-size: 13px; }
+
+/* === Корпус Pip-Boy как физический девайс: толстый корпус, утопленный экран, боковая панель === */
+#pipboy-modal {
+  width: min(1060px, 96vw);
+  height: min(680px, 94vh);
+  border-radius: 44px;
+  background: linear-gradient(160deg, #34382d 0%, #23261e 45%, #171a14 100%);
+  border: 3px solid #0b0d0a;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.08), inset 0 0 60px rgba(0,0,0,0.55);
+}
+#pipboy-modal .hazard-stripes { display: none; }
+/* Винты крупнее и металлические */
+dialog.modal-shell::before {
+  background-image: radial-gradient(circle at 35% 35%, #aebfae 0 2px, #5a685c 3px, #232823 6px, #0b0d0b 8px, transparent 9px), radial-gradient(circle at 35% 35%, #aebfae 0 2px, #5a685c 3px, #232823 6px, #0b0d0b 8px, transparent 9px), radial-gradient(circle at 35% 35%, #aebfae 0 2px, #5a685c 3px, #232823 6px, #0b0d0b 8px, transparent 9px), radial-gradient(circle at 35% 35%, #aebfae 0 2px, #5a685c 3px, #232823 6px, #0b0d0b 8px, transparent 9px);
+  background-size: 26px 26px;
+  background-position: 8px 8px, calc(100% - 34px) 8px, 8px calc(100% - 34px), calc(100% - 34px) calc(100% - 34px);
+}
+/* Экранная зона: вкладки и контент утоплены в корпус, справа место под панель девайса */
+#pipboy-modal .modal-header {
+  margin: 18px 132px 0 24px;
+  background: rgba(2,10,5,0.55);
+  border: 1px solid rgba(70,255,130,0.25);
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
+  padding: 10px 16px;
+}
+#pipboy-modal .pip-view {
+  margin: 0 132px 6px 24px;
+  border-radius: 0 0 22px 22px;
+  border: 1px solid rgba(70,255,130,0.25);
+  border-top: none;
+  background: radial-gradient(ellipse at 50% 38%, #072a12 0%, #04160a 62%, #020b05 100%);
+  box-shadow: inset 0 0 46px rgba(0,0,0,0.8);
+  font-size: 15px;
+}
+#pipboy-modal .pipboy-hints, #pipboy-modal .pipboy-counters { margin: 0 132px 0 24px; }
+#pipboy-modal .pipboy-counters { margin-bottom: 14px; }
+/* Вкладки как в FO: текст с интервалом, активная — яркий блок */
+#pipboy-modal .pip-tab { border: none; background: transparent; color: rgba(70,255,130,0.55); font-size: 14px; letter-spacing: 3px; padding: 6px 12px; border-radius: 6px; }
+#pipboy-modal .pip-tab:hover { color: var(--accent-green); background: transparent; }
+#pipboy-modal .pip-tab.active { background: var(--accent-green); color: #031207; text-shadow: none; box-shadow: 0 0 12px rgba(70,255,130,0.45); }
+/* Боковая панель девайса: кнопки, тюнер, лампа, динамик */
+.pipboy-decor { position: absolute; right: 18px; top: 84px; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 16px; z-index: 5; }
+.pip-side-btns { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.pip-side-btn { background: radial-gradient(circle at 35% 30%, #7a2b23, #4d1712 60%, #2a0d0a); color: #f2c9b8; border: 1px solid #120605; border-radius: 10px; padding: 7px 0; font-size: 10px; letter-spacing: 1px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.15); }
+.pip-side-btn.active { background: radial-gradient(circle at 35% 30%, #a03a2a, #6e2016 60%, #3a100b); box-shadow: 0 0 10px rgba(255,110,70,0.35), inset 0 1px 0 rgba(255,255,255,0.2); }
+.pip-knob { position: relative; border-radius: 50%; background: repeating-conic-gradient(#43463f 0deg 7deg, #20221e 7deg 14deg); box-shadow: 0 4px 10px rgba(0,0,0,0.7), inset 0 0 0 10px #2b2e28, inset 0 0 0 12px #14160f; }
+.pip-knob::after { content: ''; position: absolute; inset: 34%; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #9aa294, #3c4038 70%); }
+.knob-tune { width: 66px; height: 66px; }
+.pip-lamp { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe2ae, #ff8c1a 55%, #7a3600); box-shadow: 0 0 16px 5px rgba(255,150,40,0.5); animation: pip-lamp-pulse 2.4s ease-in-out infinite; }
+@keyframes pip-lamp-pulse { 0%,100% { box-shadow: 0 0 10px 3px rgba(255,150,40,0.4); } 50% { box-shadow: 0 0 20px 7px rgba(255,150,40,0.65); } }
+.pip-grille { width: 88px; height: 118px; border-radius: 12px; background-color: #22251e; border: 1px solid #0b0d0a; box-shadow: inset 0 2px 8px rgba(0,0,0,0.75); background-image: radial-gradient(circle, #050605 2.4px, transparent 2.9px); background-size: 10px 10px; background-position: 3px 3px; }
+/* Лёгкое CRT-мерцание стекла */
+dialog.modal-shell::after { animation: pip-flicker 3.8s steps(1) infinite; }
+@keyframes pip-flicker { 0%,100% { opacity: 1; } 92% { opacity: 1; } 93% { opacity: 0.86; } 94% { opacity: 1; } 97% { opacity: 0.93; } 98% { opacity: 1; } }
