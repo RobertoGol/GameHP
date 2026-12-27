@@ -2,6 +2,7 @@ extends Node3D
 ## Главная сцена десктопного порта: свет/небо, мир, игрок, HUD, Pip-Boy по Tab.
 
 var player: PlayerController
+var state: GameState
 var hud: GameHud
 var pipboy_open := false
 
@@ -16,6 +17,8 @@ func _ready() -> void:
 	player = PlayerController.new()
 	player.position = Vector3(0.0, 0.2, 10.0)
 	add_child(player)
+
+	state = GameState.new()
 
 	hud = GameHud.new()
 	add_child(hud)
@@ -75,4 +78,4 @@ func _process(_delta: float) -> void:
 	while yaw_deg >= 360.0:
 		yaw_deg -= 360.0
 	hud.set_heading(yaw_deg)
-	hud.update_stats(100.0, player.ap)
+	hud.update_stats(state.hp, player.ap)
