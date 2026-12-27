@@ -116,6 +116,16 @@ void main() {
     float cracks = smoothstep(0.46, 0.50, abs(n1 - n2));
     surface = mix(surface * 0.72, surface, cracks);
     surface += vec3(0.04) * smoothstep(0.72, 0.95, n2);
+    // Вытоптанная земля у построек и спавна (рваный край через шум)
+    vec2 pp = v_worldPos.xz;
+    float dirt = 0.0;
+    dirt = max(dirt, 1.0 - smoothstep(4.5, 7.5, length(pp - vec2(0.0, 8.0)) + (n1 - 0.5) * 2.5));
+    dirt = max(dirt, 1.0 - smoothstep(6.0, 10.0, length(pp - vec2(16.0, -13.0)) + (n1 - 0.5) * 3.0));
+    dirt = max(dirt, 1.0 - smoothstep(6.0, 10.0, length(pp - vec2(-17.0, 13.0)) + (n1 - 0.5) * 3.0));
+    dirt = max(dirt, 1.0 - smoothstep(4.0, 7.0, length(pp - vec2(14.0, 18.0)) + (n1 - 0.5) * 2.5));
+    dirt = max(dirt, 1.0 - smoothstep(4.5, 7.5, length(pp - vec2(11.0, 33.0)) + (n1 - 0.5) * 2.5));
+    dirt = max(dirt, 1.0 - smoothstep(4.5, 7.5, length(pp - vec2(-20.0, -22.0)) + (n1 - 0.5) * 2.5));
+    surface = mix(surface, vec3(0.37, 0.30, 0.20) + vec3(0.04) * n2, dirt * 0.8);
 
     // Река на западе: песчаные берега и вода с бликами (та же кривая — в Pip-Boy карте)
     float riverX = -34.0 + sin(v_worldPos.z * 0.055) * 3.0;
@@ -141,6 +151,10 @@ void main() {
 
     float edgeLine = (1.0 - smoothstep(0.06, 0.16, abs(abs(v_worldPos.x) - roadHalf + 0.3))) * roadMask;
     surface = mix(surface, vec3(0.58, 0.56, 0.48), edgeLine * 0.35);
+    // Гравийные обочины: светлая полоса между асфальтом и травой
+    float ax = abs(v_worldPos.x);
+    float shoulder = smoothstep(roadHalf - 0.15, roadHalf + 0.35, ax) * (1.0 - smoothstep(roadHalf + 1.1, roadHalf + 2.1, ax));
+    surface = mix(surface, vec3(0.44, 0.40, 0.31) + vec3(0.05) * n2, shoulder * 0.75);
 
     // Мелкое зерно поверх крупных пятен — земля не выглядит камуфляжной тканью.
     float grain = hash(floor(v_worldPos.xz * 6.0));

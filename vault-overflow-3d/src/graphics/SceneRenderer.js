@@ -150,6 +150,7 @@ export class SceneRenderer {
     // 2. Статичный мир: руины, декорации, верстаки, терминалы, постройки C.A.M.P.
     for (const part of worldState.ruins || []) this.#drawPart(part);
     for (const part of worldState.decorations || []) this.#drawPart(part);
+    for (const sign of worldState.signs || []) this.#drawSign(sign, proj, view);
     for (const wb of worldState.workbenches || []) {
       this.#cachedParts(wb, () => FalloutPropFactory.getWorkbenchParts(wb)).forEach((p) => this.#drawPart(p));
     }
@@ -371,5 +372,28 @@ export class SceneRenderer {
     gl.uniform3fv(this._u.color, part.color);
     gl.uniform1i(this._u.type, part.type || 0);
     gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  }
+
+  #drawSign(sign, proj, view) {
+    if (!this.texturedShader || !this._t || !this.textures[sign.texture]) return;
+    const { gl } = this;
+    this.texturedShader.use();
+    gl.uniformMatrix4fv(this._t.proj, false, proj);
+    gl.uniformMatrix4fv(this._t.view, false, view);
+    gl.uniformMatrix4fv(this._t.model, false, Mat4.transform(sign.pos, sign.rotY || 0, sign.scale));
+    if (this._t.camPos) gl.uniform3f(this._t.camPos, this.camera.eye.x, this.camera.eye.y, this.camera.eye.z);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.textures[sign.texture]);
+    gl.uniform1i(this._t.tex, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad.vBuf);
+    gl.enableVertexAttribArray(this._t.aPos);
+    gl.vertexAttribPointer(this._t.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad.uvBuf);
+    gl.enableVertexAttribArray(this._t.aUv);
+    gl.vertexAttribPointer(this._t.aUv, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, this.quad.count);
+    this.shader.use();
+    gl.uniformMatrix4fv(this._u.proj, false, proj);
+    gl.uniformMatrix4fv(this._u.view, false, view);
   }
 }

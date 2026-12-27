@@ -295,7 +295,9 @@ export class MapGenerator {
       { x: -1.9, z: 17, rot: 0.06, color: [0.46, 0.18, 0.12] },
       { x: 2.0, z: -20, rot: Math.PI - 0.09, color: [0.15, 0.3, 0.32] },
       { x: -2.2, z: -38, rot: 0.14, color: [0.5, 0.38, 0.14] },
-      { x: 1.8, z: 27, rot: Math.PI + 0.05, color: [0.3, 0.3, 0.3] }
+      { x: 1.8, z: 27, rot: Math.PI + 0.05, color: [0.3, 0.3, 0.3] },
+      { x: -2.0, z: -9, rot: -0.12, color: [0.42, 0.3, 0.16] },
+      { x: -2.1, z: 33, rot: 0.22, color: [0.2, 0.34, 0.24] }
     ];
     for (const car of cars) {
       const c = Math.cos(car.rot);
@@ -410,5 +412,126 @@ export class MapGenerator {
         type: 0
       });
     }
+
+    // --- Придорожный декор по референсам FO76: гигантский чайник у шоссе,
+    // детская площадка, лесопилка с козловым краном, бочки, мусор, билборд ---
+    const propBox = (x, y, z, sx, sy, sz, color, rotY = 0, type = 0) =>
+      add('prop', { mesh: 'box', pos: { x, y, z }, rotY, scale: { x: sx, y: sy, z: sz }, color, type });
+    const propCyl = (x, y, z, sx, sy, sz, color) =>
+      add('prop', { mesh: 'cylinder', pos: { x, y, z }, scale: { x: sx, y: sy, z: sz }, color, type: 0 });
+    const propCone = (x, y, z, sx, sy, sz, color) =>
+      add('prop', { mesh: 'cone', pos: { x, y, z }, scale: { x: sx, y: sy, z: sz }, color, type: 0 });
+    const propSphere = (x, y, z, sx, sy, sz, color) =>
+      add('prop', { mesh: 'sphere', pos: { x, y, z }, scale: { x: sx, y: sy, z: sz }, color, type: 0 });
+
+    const TEAPOT = [0.35, 0.52, 0.5];
+    const TEAPOT_DARK = [0.26, 0.4, 0.38];
+    const CREAM = [0.74, 0.64, 0.45];
+    const RUST_RED = [0.52, 0.24, 0.14];
+    const GLOW_WARM = [0.95, 0.62, 0.22];
+
+    // Гигантский чайник-магазин у шоссе (11,33): постамент с дверью и окнами,
+    // тело-сфера, крышка, ступенчатый носик к дороге, ручка-скоба с востока.
+    propBox(11, 1.1, 33, 4.6, 2.2, 5.2, CREAM);
+    propBox(11, 2.35, 33, 5.0, 0.3, 5.6, RUST_RED);
+    propBox(8.68, 1.05, 33, 0.1, 2.0, 1.0, [0.12, 0.09, 0.06]);
+    propBox(8.68, 1.5, 31.9, 0.08, 0.8, 1.0, GLOW_WARM, 0, 2);
+    propBox(8.68, 1.5, 34.1, 0.08, 0.8, 1.0, GLOW_WARM, 0, 2);
+    propSphere(11, 4.6, 33, 4.4, 3.4, 4.4, TEAPOT);
+    propCone(11, 6.7, 33, 2.0, 1.0, 2.0, RUST_RED);
+    propSphere(11, 7.4, 33, 0.5, 0.5, 0.5, TEAPOT_DARK);
+    propCyl(8.7, 4.2, 33, 0.95, 1.7, 0.95, TEAPOT);
+    propCyl(8.1, 5.0, 33, 0.65, 1.4, 0.65, TEAPOT);
+    propCyl(7.7, 5.8, 33, 0.4, 1.1, 0.4, TEAPOT_DARK);
+    propBox(13.45, 4.6, 33, 0.35, 2.2, 0.35, TEAPOT_DARK);
+    propBox(12.95, 5.6, 33, 1.3, 0.35, 0.35, TEAPOT_DARK);
+    propBox(12.95, 3.6, 33, 1.3, 0.35, 0.35, TEAPOT_DARK);
+
+    // Детская площадка за чайной: качели, карусель и горка-ступени
+    propBox(16.5, 1.15, 38.0, 0.14, 2.3, 0.14, STEEL);
+    propBox(16.5, 1.15, 40.8, 0.14, 2.3, 0.14, STEEL);
+    propBox(16.5, 2.35, 39.4, 0.14, 0.14, 3.2, STEEL);
+    propBox(16.5, 1.95, 38.95, 0.05, 0.75, 0.05, WIRE);
+    propBox(16.5, 1.95, 39.85, 0.05, 0.75, 0.05, WIRE);
+    propBox(16.5, 1.52, 39.4, 0.52, 0.08, 0.5, [0.42, 0.3, 0.16]);
+    propCyl(18.6, 0.24, 39.4, 2.3, 0.18, 2.3, RUST_RED);
+    propCyl(18.6, 0.75, 39.4, 0.18, 1.5, 0.18, STEEL);
+    propBox(20.4, 1.18, 39.4, 1.3, 0.14, 1.3, STEEL);
+    for (const [lx, lz] of [[19.85, 38.85], [20.95, 38.85], [19.85, 39.95], [20.95, 39.95]]) {
+      propBox(lx, 0.55, lz, 0.12, 1.1, 0.12, STEEL);
+    }
+    propBox(19.55, 0.92, 39.4, 0.75, 0.12, 0.95, RUST_RED);
+    propBox(18.9, 0.58, 39.4, 0.7, 0.12, 0.95, RUST_RED);
+    propBox(18.25, 0.27, 39.4, 0.65, 0.12, 0.95, RUST_RED);
+    propBox(21.15, 0.72, 39.4, 0.5, 0.14, 1.0, BARK);
+    propBox(21.7, 0.36, 39.4, 0.5, 0.14, 1.0, BARK);
+
+    // Лесопилка на юго-западе (-27,20): козловой кран с подвешенным штабелем,
+    // стопки досок, квадратичные «брёвна» и пильный стол
+    const LUMBER = [0.55, 0.42, 0.24];
+    const LUMBER_LIGHT = [0.66, 0.52, 0.32];
+    for (const px of [-28.5, -25.5]) {
+      propBox(px, 2.6, 18.5, 0.35, 5.2, 0.35, STEEL);
+      propBox(px, 2.6, 22.5, 0.35, 5.2, 0.35, STEEL);
+      propBox(px, 5.3, 20.5, 0.4, 0.4, 5.2, STEEL);
+    }
+    propBox(-27, 5.3, 18.5, 3.4, 0.35, 0.35, STEEL);
+    propBox(-27, 5.3, 22.5, 3.4, 0.35, 0.35, STEEL);
+    propBox(-27, 4.1, 20.5, 0.06, 2.2, 0.06, WIRE);
+    propBox(-27, 2.75, 20.5, 2.4, 0.5, 1.2, LUMBER_LIGHT);
+    propBox(-27, 3.2, 20.5, 2.2, 0.4, 1.1, LUMBER);
+    const plankStack = (cx, cz, rot) => {
+      for (let layer = 0; layer < 3; layer++) {
+        propBox(cx, 0.22 + layer * 0.3, cz, 3.2, 0.26, 1.1, layer % 2 ? LUMBER : LUMBER_LIGHT, rot + (layer - 1) * 0.05);
+      }
+    };
+    plankStack(-25.3, 21.6, 0);
+    plankStack(-24.6, 18.6, 0.55);
+    propBox(-29.2, 0.32, 23.2, 3.6, 0.5, 0.55, BARK);
+    propBox(-29.2, 0.32, 23.85, 3.6, 0.5, 0.55, BARK);
+    propBox(-29.2, 0.82, 23.5, 3.6, 0.5, 0.55, LUMBER);
+    propBox(-26, 0.95, 19.6, 2.0, 0.12, 1.0, STEEL);
+    for (const [lx, lz] of [[-26.85, 19.25], [-25.15, 19.25], [-26.85, 19.95], [-25.15, 19.95]]) {
+      propBox(lx, 0.45, lz, 0.12, 0.9, 0.12, STEEL);
+    }
+    propCyl(-26, 1.28, 19.6, 0.75, 0.07, 0.75, [0.62, 0.64, 0.64]);
+
+    // Бочки кластерами у построек и дороги
+    const barrel = (x, z, color) => propCyl(x, 0.55, z, 0.62, 1.1, 0.62, color);
+    barrel(9.7, -7.6, RUST);
+    barrel(10.35, -6.85, TEAPOT_DARK);
+    barrel(8.7, 35.7, RUST_RED);
+    barrel(9.35, 36.25, STEEL);
+    barrel(-24.7, 23.6, RUST);
+    barrel(-24.1, 24.2, TEAPOT_DARK);
+    barrel(6.8, 14.6, RUST);
+
+    // Мусорные кучи вдоль обочин: плоские коробки и конусы (шагабельно)
+    const trashPile = (x, z, flip) => {
+      add('rubble', { mesh: 'box', pos: { x, y: 0.22, z }, rotY: flip * 0.4, scale: { x: 1.1, y: 0.4, z: 0.9 }, color: CONCRETE, type: 0 });
+      add('rubble', { mesh: 'box', pos: { x: x + flip * 0.5, y: 0.3, z: z - flip * 0.35 }, rotY: -flip * 0.7, scale: { x: 0.7, y: 0.5, z: 0.6 }, color: RUST, type: 0 });
+      add('rubble', { mesh: 'cone', pos: { x: x - flip * 0.4, y: 0.3, z: z + flip * 0.3 }, scale: { x: 0.7, y: 0.6, z: 0.7 }, color: STEEL, type: 0 });
+    };
+    trashPile(-4.3, 14, 1);
+    trashPile(4.5, -16, -1);
+    trashPile(-4.4, -27, 1);
+    trashPile(4.4, 30, -1);
+    trashPile(-4.5, 36.5, 1);
+    trashPile(4.6, -33, -1);
+
+    // Билборд у восточной обочины (7.6,-2): опоры и щит (текстура — в signs ниже)
+    propCyl(7.6, 2.3, -4.4, 0.28, 4.6, 0.28, STEEL);
+    propCyl(7.6, 2.3, 0.4, 0.28, 4.6, 0.28, STEEL);
+    propBox(7.6, 4.6, -2, 0.18, 2.7, 7.2, [0.3, 0.28, 0.24]);
+    propBox(7.48, 4.6, -2, 0.06, 2.5, 7.0, CREAM);
+
+    // Текстурированные таблички (CanvasTextureFactory): шоссе, постеры, билборд чайной
+    worldState.signs = [
+      { texture: 'highway', pos: { x: -4.6, y: 3.1, z: -12.12 }, rotY: Math.PI, scale: { x: 2.4, y: 1.0, z: 1 } },
+      { texture: 'highway', pos: { x: -4.6, y: 3.1, z: -11.88 }, rotY: 0, scale: { x: 2.4, y: 1.0, z: 1 } },
+      { texture: 'mine', pos: { x: -12.28, y: 1.75, z: 15.4 }, rotY: Math.PI / 2, scale: { x: 1.05, y: 1.3, z: 1 } },
+      { texture: 'trust', pos: { x: 10.28, y: 1.8, z: -11.2 }, rotY: -Math.PI / 2, scale: { x: 1.05, y: 1.3, z: 1 } },
+      { texture: 'teapot', pos: { x: 7.42, y: 4.6, z: -2 }, rotY: -Math.PI / 2, scale: { x: 6.8, y: 2.45, z: 1 } }
+    ];
   }
 }

@@ -32,7 +32,8 @@ const LANDMARKS = [
   { name: 'САМОЛЁТ', x: 30, z: 21, icon: 'plane' },
   { name: 'РУИНЫ', x: 20, z: -16, icon: 'ruins' },
   { name: 'РУИНЫ', x: -20, z: 15, icon: 'ruins' },
-  { name: 'C.A.M.P.', x: -10.5, z: 20.5, icon: 'camp' }
+  { name: 'C.A.M.P.', x: -10.5, z: 20.5, icon: 'camp' },
+  { name: 'ЧАЙНАЯ', x: 11, z: 33, icon: 'teapot' }
 ];
 
 // Грунтовые дорожки от шоссе (x=0) к ключевым точкам: [x1,z1,x2,z2,смещение изгиба].
@@ -41,7 +42,8 @@ const DIRT_PATHS = [
   [0, 21, 30, 21, -2],
   [0, -22, -20, -22, 2],
   [0, -26, 26, -26, -3],
-  [0, -16, 20, -16, 2]
+  [0, -16, 20, -16, 2],
+  [0, 33, 11, 33, 1.5]
 ];
 
 // Щиты маршрутов на шоссе, как на бумажной карте 76-й.
@@ -238,6 +240,22 @@ export function drawWorldMap(ctx, world, size, blotches, peaks, now = 0) {
       ctx.closePath();
       ctx.fill();
       ctx.restore();
+    } else if (lm.icon === 'teapot') {
+      ctx.fillStyle = '#5d7a6e';
+      ctx.strokeStyle = '#4a3b22';
+      ctx.beginPath();
+      ctx.ellipse(px, py + 2, 8, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(px - 7, py + 1); ctx.lineTo(px - 12, py - 4); ctx.lineTo(px - 6, py + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px + 9, py + 2, 4, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(px, py - 4, 3.5, 2, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
     } else if (lm.icon === 'ruins') {
       ctx.fillStyle = 'rgba(122,102,66,0.45)';
       ctx.fillRect(px - 9, py - 3, 9, 10);

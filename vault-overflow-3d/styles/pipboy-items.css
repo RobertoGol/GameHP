@@ -280,7 +280,8 @@
 .stat-status-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; }
 .stat-status-bar { margin: 2px 0 8px; }
 .stat-figure { text-align: center; padding-top: 6px; }
-.stat-figure-ring { width: 132px; height: 132px; margin: 0 auto; border: 2px solid var(--accent-green, #46ff82); border-radius: 50%; display: grid; place-items: center; font-size: 60px; color: var(--accent-green, #46ff82); background: radial-gradient(circle, rgba(70, 255, 130, 0.14), rgba(0, 0, 0, 0.25) 70%); box-shadow: inset 0 0 24px rgba(70, 255, 130, 0.15); }
+.stat-figure-ring { width: 156px; height: 172px; margin: 0 auto; border: 1px solid var(--border-dim, #2c5f3a); display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, rgba(70, 255, 130, 0.16), rgba(0, 0, 0, 0.28) 75%); box-shadow: inset 0 0 24px rgba(70, 255, 130, 0.12); }
+.stat-figure-svg { width: 134px; height: 156px; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5)); }
 .stat-figure-name { margin-top: 10px; font-size: 15px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
 .stat-figure-sub { font-size: 10px; letter-spacing: 1px; color: var(--accent-amber, #ffb84d); margin-top: 2px; }
 .stat-quick-special { display: flex; gap: 5px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }

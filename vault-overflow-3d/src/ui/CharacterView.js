@@ -99,7 +99,7 @@ export class CharacterView {
           <div class="stat-status-row"><span>ЗАЩИТА</span><b class="hud-mono">${armorRatingFor(eq.armorIds || [])}</b></div>
         </div>
         <div class="stat-figure">
-          <div class="stat-figure-ring" aria-hidden="true">☢</div>
+          <div class="stat-figure-ring">${this.#figureSvg(profile)}</div>
           <div class="stat-figure-name">${name}</div>
           <div class="stat-figure-sub">ЖИТЕЛЬ · УБЕЖИЩЕ 76</div>
           <div class="stat-quick-special">${quick}</div>
@@ -124,6 +124,33 @@ export class CharacterView {
           <div class="bar-track"><div class="bar-fill-ap" style="width:${(ap / maxAp) * 100}%"></div></div>
         </div>
       </div>`;
+  }
+
+  #figureSvg(profile) {
+    const suit = profile?.suitColor || this.draft.suitColor || [0.12, 0.35, 0.75];
+    const suitCss = `rgb(${suit.map((c) => Math.round(c * 255)).join(',')})`;
+    return `<svg class="stat-figure-svg" viewBox="0 0 120 160" role="img" aria-label="Житель убежища">
+      <rect x="39" y="143" width="15" height="10" rx="3" fill="#6b4423"/>
+      <rect x="66" y="143" width="15" height="10" rx="3" fill="#6b4423"/>
+      <rect x="41" y="106" width="13" height="40" fill="${suitCss}"/>
+      <rect x="66" y="106" width="13" height="40" fill="${suitCss}"/>
+      <rect x="46" y="106" width="3" height="40" fill="#ffd75e"/>
+      <rect x="71" y="106" width="3" height="40" fill="#ffd75e"/>
+      <polygon points="37,58 25,58 16,100 28,104" fill="${suitCss}"/>
+      <circle cx="22" cy="103" r="6.5" fill="#f2c894"/>
+      <polygon points="83,58 95,58 106,32 94,26" fill="${suitCss}"/>
+      <rect x="35" y="52" width="50" height="58" rx="11" fill="${suitCss}"/>
+      <rect x="35" y="98" width="50" height="9" fill="#3a2a18"/>
+      <rect x="55" y="99" width="10" height="7" fill="#e5a812"/>
+      <rect x="58.5" y="52" width="3" height="46" fill="#ffd75e"/>
+      <rect x="95" y="10" width="7" height="14" rx="3.5" fill="#f2c894"/>
+      <circle cx="99" cy="27" r="7" fill="#f2c894"/>
+      <circle cx="60" cy="34" r="17" fill="#f2c894"/>
+      <path d="M43 33a17 17 0 0 1 34 0l-2-9a15 12 0 0 0-30 0z" fill="#7a4a21"/>
+      <circle cx="54" cy="36" r="1.8" fill="#222"/>
+      <circle cx="66" cy="36" r="1.8" fill="#222"/>
+      <path d="M54 43q6 5 12 0" stroke="#222" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    </svg>`;
   }
 
   render() {

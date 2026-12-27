@@ -84,10 +84,20 @@ void main() {
   if (u_type == 1) {
     float n = hash(floor(v_worldPos.xz * 0.8));
     vec3 surf = u_color * (0.84 + n * 0.32);
+    vec2 pp = v_worldPos.xz;
+    float dirt = 0.0;
+    dirt = max(dirt, 1.0 - smoothstep(4.5, 7.5, length(pp - vec2(0.0, 8.0))));
+    dirt = max(dirt, 1.0 - smoothstep(6.0, 10.0, length(pp - vec2(16.0, -13.0))));
+    dirt = max(dirt, 1.0 - smoothstep(6.0, 10.0, length(pp - vec2(-17.0, 13.0))));
+    dirt = max(dirt, 1.0 - smoothstep(4.5, 7.5, length(pp - vec2(11.0, 33.0))));
+    surf = mix(surf, vec3(0.34, 0.27, 0.18), dirt * 0.75);
     float road = 1.0 - smoothstep(2.8, 3.3, abs(v_worldPos.x));
     surf = mix(surf, vec3(0.13), road);
     float dash = step(0.45, fract(v_worldPos.z * 0.085)) * (1.0 - smoothstep(0.10, 0.20, abs(v_worldPos.x))) * road;
     surf = mix(surf, vec3(0.58, 0.44, 0.16), dash * 0.8);
+    float ax = abs(v_worldPos.x);
+    float shoulder = smoothstep(2.9, 3.4, ax) * (1.0 - smoothstep(4.2, 5.4, ax));
+    surf = mix(surf, vec3(0.40, 0.36, 0.28), shoulder * 0.7);
     float fog = exp(-length(v_worldPos.xz - u_camPos.xz) * u_fogScale * 0.025);
     float grain = hash(floor(v_worldPos.xz * 6.0));
     surf *= 0.90 + grain * 0.18;

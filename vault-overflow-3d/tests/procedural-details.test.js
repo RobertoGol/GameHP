@@ -19,7 +19,7 @@ function fakeGl() {
 
 describe('Procedural textures & quad (all in code, no external assets)', () => {
   it('знаки рисуются CanvasTextureFactory, квад = 6 вершин с UV', () => {
-    assert.deepEqual(CanvasTextureFactory.textureNames().sort(), ['highway', 'mine', 'trust']);
+    assert.deepEqual(CanvasTextureFactory.textureNames().sort(), ['highway', 'mine', 'teapot', 'trust']);
     const quad = MeshFactory.createQuad(fakeGl());
     assert.equal(quad.count, 6);
     assert.ok(quad.vBuf && quad.uvBuf);

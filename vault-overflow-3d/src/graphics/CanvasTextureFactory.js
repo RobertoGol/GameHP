@@ -179,10 +179,48 @@ function drawTrustPoster(ctx, w, h) {
   rustOverlay(ctx, w, h, rand, 130, 34);
 }
 
+function drawTeapotBillboard(ctx, w, h) {
+  const rand = makeRand(707);
+  ctx.fillStyle = '#e8dcbc';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#8a3b1c';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(16, 16, w - 32, h - 32);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#7a2f14';
+  ctx.font = 'bold 104px Georgia, serif';
+  ctx.fillText('ЧАЙНАЯ «76»', w / 2, 122);
+  // Силуэт чайника под надписью
+  ctx.fillStyle = '#2e6b63';
+  ctx.beginPath();
+  ctx.ellipse(w / 2, 232, 150, 66, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(w / 2 - 132, 210);
+  ctx.lineTo(w / 2 - 215, 160);
+  ctx.lineTo(w / 2 - 195, 235);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#2e6b63';
+  ctx.lineWidth = 20;
+  ctx.beginPath();
+  ctx.arc(w / 2 + 165, 232, 52, -Math.PI / 2, Math.PI / 2);
+  ctx.stroke();
+  ctx.fillStyle = '#8a3b1c';
+  ctx.beginPath();
+  ctx.ellipse(w / 2, 168, 62, 18, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.font = 'bold 40px Georgia, serif';
+  ctx.fillStyle = '#5d4a26';
+  ctx.fillText('ЗАЕЗЖАЙ · ОТКРЫТО 24 ЧАСА', w / 2, h - 36);
+  rustOverlay(ctx, w, h, rand, 90, 45);
+}
+
 const PAINTERS = {
   highway: { w: 512, h: 256, draw: drawHighway },
   mine: { w: 512, h: 640, draw: drawMinePoster },
-  trust: { w: 512, h: 640, draw: drawTrustPoster }
+  trust: { w: 512, h: 640, draw: drawTrustPoster },
+  teapot: { w: 1024, h: 384, draw: drawTeapotBillboard }
 };
 
 function upload(gl, name) {

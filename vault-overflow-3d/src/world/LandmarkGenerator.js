@@ -30,7 +30,7 @@ export class LandmarkGenerator {
       parts.push({ kind, mesh: 'cylinder', pos: { x, y, z }, scale: { x: sx, y: sy, z: sz }, color, type: 0 });
     };
     const prism = (kind, x, y, z, sx, sy, sz, color, rotY = 0) => {
-      parts.push({ kind, mesh: 'prism', pos: { x, y, z }, rotY, scale: { x: sx, sy, sz }, color, type: 0 });
+      parts.push({ kind, mesh: 'prism', pos: { x, y, z }, rotY, scale: { x: sx, y: sy, z: sz }, color, type: 0 });
     };
 
     // --- Бревенчатая хижина (14,18): x 11..17, z 14.5..21.5, крыльцо на запад ---
