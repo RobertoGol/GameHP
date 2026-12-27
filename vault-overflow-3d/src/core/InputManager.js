@@ -110,9 +110,14 @@ export class InputManager {
       if (e.code.startsWith('Arrow')) e.preventDefault();
       return;
     }
-    if (e.code === 'Tab' || e.code === 'KeyI') {
+    // Как в FO76: Tab — Pip-Boy на последнюю вкладку, I — сразу предметы, M — карта.
+    if (e.code === 'Tab') {
       e.preventDefault();
       if (!e.repeat && !this.menuOpen) this.bus.emit('ui:toggle_pipboy');
+      return;
+    }
+    if (e.code === 'KeyI' || e.code === 'KeyM') {
+      if (!e.repeat && !this.menuOpen) this.bus.emit('ui:open_pipboy', e.code === 'KeyI' ? 'inv' : 'map');
       return;
     }
     if (this.uiBlocked || e.repeat) return;
@@ -120,7 +125,7 @@ export class InputManager {
       case 'KeyE': this.bus.emit('input:interact'); break;
       case 'KeyQ': this.bus.emit('input:vats'); break;
       case 'KeyB': this.bus.emit('input:camp'); break;
-      case 'KeyM': this.bus.emit('input:mute'); break;
+      case 'Digit0': case 'Numpad0': this.bus.emit('input:mute'); break; // звук переехал с M на 0
       case 'KeyT':
         this.lantern = !this.lantern;
         this.bus.emit('input:light_toggle', { active: this.lantern });

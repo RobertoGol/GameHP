@@ -13,7 +13,7 @@
   color: #e6ecc8;
 }
 .menu-overlay[hidden] { display: none !important; }
-#pause-menu, #settings-panel, #help-panel {
+#settings-panel, #help-panel {
   justify-content: center;
   padding-left: 24px;
   background: rgba(6, 8, 3, 0.62);
@@ -156,4 +156,47 @@ body.menu-open #crosshair, body.menu-open #compass-wrap { display: none; }
 @media (max-width: 640px) {
   .menu-overlay { padding-left: 24px; justify-content: center; }
   .help-grid { grid-template-columns: 1fr; }
+}
+
+/* Меню паузы поверх карты (ESC, как в FO76): карта на весь экран, слева список. */
+.menu-over-map { padding: 0; justify-content: flex-start; background: #0b1710; }
+#pause-map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pause-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(5, 8, 3, 0.92) 0%, rgba(5, 8, 3, 0.45) 34%, rgba(5, 8, 3, 0) 62%),
+              linear-gradient(0deg, rgba(5, 8, 3, 0.6), rgba(5, 8, 3, 0) 34%);
+}
+.pause-list { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: stretch; margin-left: 5vw; min-width: min(440px, 82vw); }
+.pause-item {
+  appearance: none; background: none; border: none; text-align: left; cursor: pointer;
+  font-family: var(--font-ui); font-weight: 800; font-size: clamp(24px, 3.4vw, 36px);
+  letter-spacing: 0.05em; text-transform: uppercase; color: #ece5c9;
+  padding: 5px 70px 5px 16px; margin: 1px 0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+}
+.pause-item:hover, .pause-item:focus-visible, .pause-item.is-selected {
+  background: linear-gradient(90deg, #f5c542 0%, #f5c542 82%, rgba(245, 197, 66, 0) 100%);
+  color: #171205; text-shadow: none; outline: none;
+}
+.pause-box-title { font-size: 11px; letter-spacing: 0.22em; color: var(--accent-amber); text-transform: uppercase; margin-bottom: 4px; }
+.pause-event-box {
+  position: absolute; top: 18px; right: 18px; z-index: 2; max-width: 320px;
+  padding: 10px 14px; font-family: var(--font-mono); font-size: 12.5px; color: #e6ecc8; text-align: right;
+  background: rgba(8, 12, 6, 0.78); border: 1px solid #768243;
+}
+.pause-world-box {
+  position: absolute; left: 18px; bottom: 18px; z-index: 2;
+  padding: 10px 14px; font-family: var(--font-mono); font-size: 12.5px; color: #e6ecc8;
+  background: rgba(8, 12, 6, 0.78); border: 1px solid #768243;
+}
+.pause-scrap-box {
+  position: absolute; right: 22px; bottom: 16px; z-index: 2;
+  display: flex; align-items: baseline; gap: 10px; font-family: var(--font-mono); color: #f0d48a;
+}
+.pause-scrap-label { font-size: 12px; letter-spacing: 0.3em; }
+#pause-scrap-info { font-size: 34px; font-weight: 700; }
+@media (max-width: 640px) {
+  .pause-event-box { display: none; }
+  .pause-list { margin-left: 18px; }
 }

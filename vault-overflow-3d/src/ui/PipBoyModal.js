@@ -2,6 +2,7 @@ export class PipBoyModal {
   constructor(inputManager, eventBus) {
     this.input = inputManager;
     this.bus = eventBus;
+    this.lastTab = 'qna'; // Tab открывает последнюю вкладку (как в FO76)
     this.dialog = document.getElementById('pipboy-modal');
     this.views = {
       qna: document.getElementById('tab-qna'),
@@ -15,7 +16,7 @@ export class PipBoyModal {
   }
 
   #bindEvents() {
-    this.bus.on('ui:toggle_pipboy', () => (this.dialog.open ? this.close() : this.open('qna')));
+    this.bus.on('ui:toggle_pipboy', () => (this.dialog.open ? this.close() : this.open(this.lastTab)));
     this.bus.on('ui:open_pipboy', (tab) => this.open(tab));
 
     // Esc у <dialog> закрывает окно мимо нашего close() — снимаем блокировку ввода.
@@ -24,7 +25,7 @@ export class PipBoyModal {
     });
 
     document.querySelectorAll('[data-action="pipboy"]').forEach((btn) => {
-      btn.addEventListener('click', () => this.open('qna'));
+      btn.addEventListener('click', () => this.open(this.lastTab));
     });
 
     document.querySelectorAll('[data-close="pipboy-modal"]').forEach((btn) => {
@@ -55,6 +56,7 @@ export class PipBoyModal {
   }
 
   switchTab(tabName) {
+    this.lastTab = tabName;
     document.querySelectorAll('.pip-tab').forEach((b) => {
       b.classList.toggle('active', b.dataset.tab === tabName);
     });

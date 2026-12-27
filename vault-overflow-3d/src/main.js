@@ -336,6 +336,13 @@ async function bootstrap() {
     }
     if (Array.isArray(snap.campObjects)) world.campObjects = snap.campObjects;
     world.eventPoint = snap.event?.point || null;
+    // Меню паузы поверх карты: жители онлайн, суммарный лом, активное событие.
+    const phaseLabel = { announce: 'скоро', wave: 'бой идёт', complete: 'завершено' };
+    menus.setWorldInfo({
+      players: (snap.players || []).length || 1,
+      scrap: Object.values(world.inventory?.scrap || {}).reduce((acc, n) => acc + (Number(n) || 0), 0),
+      eventText: snap.event?.title ? `${snap.event.title} — ${phaseLabel[snap.event.phase] || snap.event.phase}` : null
+    });
   });
   bus.on('net:S2C_BLOCK_MINED', ({ block }) => ledger.addConfirmedBlock(block));
 

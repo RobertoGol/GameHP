@@ -63,8 +63,8 @@
   <div id="tutorial-hint" class="vault-panel">
     <b class="accent-amber">КАК ИГРАТЬ</b><br>
     WASD — движение · SHIFT — спринт · ПКМ+мышь — камера · ПКМ держать — прицел/зум · ЛКМ — огонь<br>
-    E — действие · TAB — Pip-Boy · B — C.A.M.P.<br>
-    Q — V.A.T.S. · SPACE — щит · V — вид от 1/3 лица · T — фонарь · M — звук
+    E — действие · TAB — Pip-Boy · I — предметы · M — карта · B — C.A.M.P.<br>
+    Q — V.A.T.S. · SPACE — щит · V — вид от 1/3 лица · T — фонарь · 0 — звук · ESC — меню
   </div>
 
   <div id="scope-overlay" hidden aria-hidden="true"></div>
@@ -181,17 +181,27 @@
     </div>
   </div>
 
-  <div id="pause-menu" class="menu-overlay" hidden>
-    <div class="menu-card">
-      <div class="menu-kicker">Vault-Overflow</div>
-      <h2 class="menu-title-small">ПАУЗА</h2>
-      <nav class="menu-buttons">
-        <button type="button" class="menu-btn menu-btn-primary" data-menu-action="resume">Продолжить</button>
-        <button type="button" class="menu-btn" data-menu-action="settings">Настройки</button>
-        <button type="button" class="menu-btn" data-menu-action="help">Как играть</button>
-        <button type="button" class="menu-btn" data-menu-action="main">В главное меню</button>
-      </nav>
-      <div class="menu-footer">ESC — продолжить. Мир на сервере продолжает жить и без вас.</div>
+  <div id="pause-menu" class="menu-overlay menu-over-map" hidden>
+    <canvas id="pause-map" width="640" height="640"></canvas>
+    <div class="pause-shade" aria-hidden="true"></div>
+    <div class="pause-event-box">
+      <div class="pause-box-title">СОБЫТИЯ</div>
+      <div id="pause-event-info">Тишина в пустошах — событий нет</div>
+    </div>
+    <nav class="pause-list" aria-label="Меню паузы">
+      <div class="menu-kicker">Vault-Overflow // Меню</div>
+      <button type="button" class="pause-item" data-menu-action="resume">Продолжить</button>
+      <button type="button" class="pause-item" data-menu-action="settings">Настройки</button>
+      <button type="button" class="pause-item" data-menu-action="help">Как играть</button>
+      <button type="button" class="pause-item" data-menu-action="main">В главное меню</button>
+    </nav>
+    <div class="pause-world-box">
+      <div class="pause-box-title">МИР СЕЙЧАС</div>
+      <div id="pause-world-info">ЖИТЕЛЕЙ В МИРЕ: 1 · СВЯЗЬ: НЕТ</div>
+    </div>
+    <div class="pause-scrap-box">
+      <span class="pause-scrap-label">ЛОМ</span>
+      <span id="pause-scrap-info">0</span>
     </div>
   </div>
 
@@ -221,13 +231,15 @@
         <div><b>ЛКМ</b><span>Огонь</span></div>
         <div><b>Колесо</b><span>Зум камеры</span></div>
         <div><b>E</b><span>Действие / разговор</span></div>
-        <div><b>TAB</b><span>Pip-Boy: вещи, карта, герой</span></div>
+        <div><b>TAB</b><span>Pip-Boy (последняя вкладка)</span></div>
+        <div><b>I</b><span>Предметы: оружие и броня</span></div>
+        <div><b>M</b><span>Карта</span></div>
         <div><b>B</b><span>C.A.M.P. — строительство</span></div>
         <div><b>Q</b><span>V.A.T.S. — автонаводка</span></div>
         <div><b>SPACE</b><span>Энергощит (AP)</span></div>
         <div><b>V</b><span>Вид от 1-го / 3-го лица</span></div>
         <div><b>T</b><span>Фонарь</span></div>
-        <div><b>M</b><span>Звук вкл/выкл</span></div>
+        <div><b>0</b><span>Звук вкл/выкл</span></div>
         <div><b>ESC</b><span>Пауза и меню</span></div>
       </div>
       <nav class="menu-buttons">

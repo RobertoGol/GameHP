@@ -24,6 +24,12 @@ export class MenuController {
     this.helpEl = document.getElementById('help-panel');
     this.connEl = document.getElementById('menu-conn-status');
     this.nameInput = document.getElementById('menu-name-input');
+    this.worldInfoEl = document.getElementById('pause-world-info');
+    this.eventInfoEl = document.getElementById('pause-event-info');
+    this.scrapEl = document.getElementById('pause-scrap-info');
+    this._connected = false;
+    this._info = { players: 1, scrap: 0, eventText: null };
+    this._infoKey = '';
 
     this.controls = {
       sound: document.getElementById('set-sound'),
@@ -43,6 +49,13 @@ export class MenuController {
     bus.on('net:connected', () => this.setConnection(true));
     bus.on('net:disconnected', () => this.setConnection(false));
     bus.on('input:menu_toggle', () => this.togglePause());
+
+    // Подсветка активного пункта меню паузы (жёлтая плашка, как в FO76).
+    document.querySelectorAll('.pause-item').forEach((btn) => {
+      const select = () => this.#selectPauseItem(btn);
+      btn.addEventListener('mouseenter', select);
+      btn.addEventListener('focus', select);
+    });
 
     this.#refreshSettingsControls();
     this.#syncUI();
@@ -126,12 +139,16 @@ export class MenuController {
     if (this.mode !== 'game') return;
     this.mode = 'pause';
     this.#syncUI();
+    const first = this.pauseEl?.querySelector('.pause-item');
+    if (first) this.#selectPauseItem(first);
+    this.bus.emit('menu:paused');
   }
 
   closePause() {
     if (this.mode !== 'pause') return;
     this.mode = 'game';
     this.#syncUI();
+    this.bus.emit('menu:resumed');
   }
 
   togglePause() {
@@ -140,10 +157,12 @@ export class MenuController {
   }
 
   toMainMenu() {
+    const wasPause = this.mode === 'pause';
     this.mode = 'main';
     this.settingsOpen = false;
     this.helpOpen = false;
     this.#syncUI();
+    if (wasPause) this.bus.emit('menu:resumed');
   }
 
   openSettings() {
@@ -161,6 +180,7 @@ export class MenuController {
       this.mode = this._returnTo;
     }
     this.#syncUI();
+    if (this.mode === 'pause') this.bus.emit('menu:paused');
   }
 
   openHelp() {
@@ -177,6 +197,7 @@ export class MenuController {
       this.mode = this._returnTo;
     }
     this.#syncUI();
+    if (this.mode === 'pause') this.bus.emit('menu:paused');
   }
 
   updateSetting(patch) {
@@ -204,7 +225,34 @@ export class MenuController {
     if (c.quality) c.quality.value = s.quality;
   }
 
+  #selectPauseItem(btn) {
+    this.pauseEl?.querySelectorAll('.pause-item').forEach((b) => b.classList.toggle('is-selected', b === btn));
+  }
+
+  /** Инфо о мире для меню паузы: жители онлайн, суммарный лом, активное событие. */
+  setWorldInfo(info) {
+    this._info = {
+      players: info?.players ?? 1,
+      scrap: info?.scrap ?? 0,
+      eventText: info?.eventText || null
+    };
+    this.#renderWorldInfo();
+  }
+
+  #renderWorldInfo() {
+    const key = `${this._connected}|${this._info.players}|${this._info.scrap}|${this._info.eventText || ''}`;
+    if (key === this._infoKey) return;
+    this._infoKey = key;
+    if (this.worldInfoEl) {
+      this.worldInfoEl.textContent = `ЖИТЕЛЕЙ В МИРЕ: ${this._info.players} · СВЯЗЬ: ${this._connected ? 'ЕСТЬ' : 'НЕТ'}`;
+    }
+    if (this.eventInfoEl) this.eventInfoEl.textContent = this._info.eventText || 'Тишина в пустошах — событий нет';
+    if (this.scrapEl) this.scrapEl.textContent = `${this._info.scrap}`;
+  }
+
   setConnection(ok) {
+    this._connected = Boolean(ok);
+    this.#renderWorldInfo();
     if (!this.connEl) return;
     this.connEl.textContent = ok ? 'СВЯЗЬ С СЕРВЕРОМ: НА СВЯЗИ' : 'СВЯЗЬ С СЕРВЕРОМ: НЕТ СОЕДИНЕНИЯ';
     this.connEl.classList.toggle('is-ok', ok);
