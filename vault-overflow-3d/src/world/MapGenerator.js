@@ -113,7 +113,7 @@ export class MapGenerator {
     }
 
     // Пучки сухой травы вдоль обочин и полян
-    for (let i = 0; i < 48; i++) {
+    for (let i = 0; i < 64; i++) {
       const angle = rand() * Math.PI * 2;
       const dist = 6 + rand() * 30;
       const x = Math.cos(angle) * dist;
@@ -131,7 +131,7 @@ export class MapGenerator {
     }
 
     // Сосны Аппалачей: ствол + две ярусные кроны конусами
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 46; i++) {
       const angle = rand() * Math.PI * 2;
       const dist = range(13, 52);
       let x = Math.cos(angle) * dist;
@@ -197,7 +197,7 @@ export class MapGenerator {
 
     // Лиственные осенние деревья: толстый ствол + две кроны-сферы (осенняя Аппалачия)
     const AUTUMN = [[0.62, 0.34, 0.1], [0.7, 0.45, 0.12], [0.55, 0.22, 0.1], [0.65, 0.5, 0.18]];
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 24; i++) {
       const angle = rand() * Math.PI * 2;
       const dist = range(12, 50);
       let x = Math.cos(angle) * dist;
@@ -367,7 +367,7 @@ export class MapGenerator {
         pos: { x: Math.cos(angle) * dist, y: sy / 2 - 1.5, z: Math.sin(angle) * dist },
         rotY: rand() * Math.PI,
         scale: { x: sx, y: sy, z: range(18, 28) },
-        color: pick([[0.27, 0.3, 0.27], [0.32, 0.33, 0.3], [0.24, 0.28, 0.25]]),
+        color: pick([[0.36, 0.33, 0.28], [0.30, 0.32, 0.27], [0.40, 0.36, 0.30]]),
         type: 0
       });
     }

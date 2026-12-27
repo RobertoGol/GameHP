@@ -1,5 +1,5 @@
 import { Mat4 } from '../math/Mat4.js';
-import { WORLD_COLLIDERS } from '../world/Colliders.js';
+import { WORLD_COLLIDER_BOXES } from '../world/Colliders.js';
 
 // t пересечения отрезка (o + d*t, t∈[0,1]) с AABB, или null.
 function segmentBoxT(ox, oy, oz, dx, dy, dz, x1, y1, z1, x2, y2, z2) {
@@ -69,13 +69,13 @@ export class CameraThirdPerson {
       z: t.z + Math.cos(yaw) * Math.cos(clampedPitch) * this.distance
     };
 
-    // Камера не залезает внутрь зданий: укорачиваем отрезок голова→глаз
-    // до первого твёрдого AABB (высота зданий ~5.5 м, запас 0.3 м).
+    // Камера не залезает внутрь зданий и гор: укорачиваем отрезок голова→глаз
+    // до первого твёрдого бокса (высота — реальная верхняя грань объекта, запас 0.3 м).
     const head = { x: t.x, y: t.y + this.heightOffset, z: t.z };
     const dx = eye.x - head.x, dy = eye.y - head.y, dz = eye.z - head.z;
     let allowed = 1;
-    for (const c of WORLD_COLLIDERS) {
-      const hit = segmentBoxT(head.x, head.y, head.z, dx, dy, dz, c.x1 - 0.3, 0, c.z1 - 0.3, c.x2 + 0.3, 5.5, c.z2 + 0.3);
+    for (const c of WORLD_COLLIDER_BOXES) {
+      const hit = segmentBoxT(head.x, head.y, head.z, dx, dy, dz, c.x1 - 0.3, 0, c.z1 - 0.3, c.x2 + 0.3, c.h ?? 5.5, c.z2 + 0.3);
       if (hit !== null && hit < allowed) allowed = hit;
     }
     if (allowed < 1) {

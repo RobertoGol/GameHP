@@ -44,6 +44,23 @@ describe('PhysicsRules (Anti-Cheat Movement)', () => {
     assert.ok(passer.x > 4);
   });
 
+  it('круглый коллайдер (дерево/бочка) останавливает на границе r+R', () => {
+    const circle = [{ x: 3, z: 0, r: 1 }];
+    const walker = { x: 0, z: 0, yaw: 0, ap: 100 };
+    for (let i = 0; i < 10; i++) PhysicsRules.applyMovement(walker, { d: true }, 0, 0.1, circle);
+    assert.ok(Math.abs(walker.x - 1.45) < 1e-9, `x=${walker.x} (3 - (1+0.55))`);
+    assert.equal(walker.z, 0);
+  });
+
+  it('эллипс горы останавливает у подножия, а не внутри конуса', () => {
+    const hill = [{ x: 0, z: -5, rx: 2, rz: 1, rot: 0 }];
+    const climber = { x: 0, z: 0, yaw: 0, ap: 100 };
+    for (let i = 0; i < 10; i++) PhysicsRules.applyMovement(climber, { w: true }, 0, 0.1, hill);
+    // Граница: центр z=-5 + (rz+R)=1.55 → z=-3.45.
+    assert.ok(Math.abs(climber.z - -3.45) < 1e-9, `z=${climber.z}`);
+    assert.ok(Math.abs(climber.x) < 1e-9);
+  });
+
   it('блокирует выход за пределы WORLD_BOUNDS', () => {
     const player = { x: Constants.WORLD_BOUNDS - 1, z: 0, yaw: 0 };
     PhysicsRules.applyMovement(player, { w: false, a: false, s: false, d: true }, 0, 1.0);

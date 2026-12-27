@@ -21,7 +21,7 @@ export class ServerReconciliation {
     );
 
     for (const inp of this.prediction.pendingInputs) {
-      PhysicsRules.applyMovement(localPlayer, inp.keys, inp.yaw, inp.dt);
+      PhysicsRules.applyMovement(localPlayer, inp.keys, inp.yaw, inp.dt, this.prediction.colliders);
     }
   }
 }
