@@ -21,6 +21,13 @@ const KILL_REWARDS = {
   deathclaw:  { scrap: { nuclear: 2, steel: 4 }, itemId: 'fusion_core' }
 };
 
+// Мировое событие: защита точки у восточных руин (анонс -> волна -> награда участникам).
+const EVENT_POINT = { x: 20, z: -16 };
+const EVENT_ANNOUNCE_MS = 20000;
+const EVENT_FIRST_DELAY_MS = 45000;
+const EVENT_INTERVAL_MS = 240000;
+export const EVENT_REWARD = { scrap: { steel: 4, circuits: 3, nuclear: 1 }, itemId: 'super_stimpak' };
+
 export function rewardFor(enemyType) {
   const reward = KILL_REWARDS[enemyType];
   return reward ? JSON.parse(JSON.stringify(reward)) : null;
@@ -72,6 +79,10 @@ export class AuthoritativeWorld {
     }
     this.campObjects = [];
     this._campSeq = 0;
+    this.event = null;
+    this._eventSeq = 0;
+    this._nextEventAt = Date.now() + EVENT_FIRST_DELAY_MS;
+    this._eventRewardPending = [];
   }
 
   ensurePlayer(anonId) {
@@ -214,7 +225,7 @@ export class AuthoritativeWorld {
     target.hp = Math.max(0, target.hp - damage);
     const event = { attackerId: anonId, targetId: target.id, dmg: damage, hpLeft: target.hp };
     if (target.hp <= 0) {
-      target.respawnAt = now + ENEMY_RESPAWN_MS;
+      if (!target.temporary) target.respawnAt = now + ENEMY_RESPAWN_MS;
       event.killed = true;
       event.reward = rewardFor(target.type);
     }
@@ -316,6 +327,85 @@ export class AuthoritativeWorld {
     }
   }
 
+  beginEvent() {
+    if (this.event) return false;
+    this.event = {
+      title: 'Защитите руины',
+      phase: 'announce',
+      endsAt: Date.now() + EVENT_ANNOUNCE_MS,
+      point: { ...EVENT_POINT },
+      enemyIds: []
+    };
+    return true;
+  }
+
+  #spawnEventWave() {
+    const specs = [
+      { type: 'ghoul', name: 'FERAL GHOUL', hp: 90, radius: 0.9, y: 1.1, dx: 5, dz: 3 },
+      { type: 'ghoul', name: 'FERAL GHOUL', hp: 90, radius: 0.9, y: 1.1, dx: -4, dz: 5 },
+      { type: 'ghoul', name: 'FERAL GHOUL', hp: 90, radius: 0.9, y: 1.1, dx: 2, dz: -6 },
+      { type: 'mutant', name: 'SUPER MUTANT', hp: 240, radius: 1.05, y: 1.3, dx: -6, dz: -4 }
+    ];
+    for (const spec of specs) {
+      const enemy = {
+        id: `event_${++this._eventSeq}_${spec.type}`,
+        name: spec.name,
+        type: spec.type,
+        x: EVENT_POINT.x + spec.dx,
+        y: spec.y,
+        z: EVENT_POINT.z + spec.dz,
+        hp: spec.hp,
+        maxHp: spec.hp,
+        radius: spec.radius,
+        temporary: true
+      };
+      enemy.homeX = enemy.x;
+      enemy.homeZ = enemy.z;
+      enemy.nextAttackAt = 0;
+      this.enemies.push(enemy);
+      this.event.enemyIds.push(enemy.id);
+    }
+    this.event.phase = 'active';
+  }
+
+  #stepEvent(now) {
+    if (!this.event) {
+      if (now >= this._nextEventAt && this.players.size > 0) this.beginEvent();
+      return;
+    }
+    const ev = this.event;
+    if (ev.phase === 'announce' && now >= ev.endsAt) this.#spawnEventWave();
+    if (ev.phase === 'active') {
+      const alive = ev.enemyIds.some((id) => {
+        const e = this.enemies.find((x) => x.id === id);
+        return e && e.hp > 0;
+      });
+      if (!alive) {
+        ev.phase = 'complete';
+        ev.endsAt = now + 8000;
+        for (const p of this.players.values()) {
+          if (Math.hypot(p.x - ev.point.x, p.z - ev.point.z) <= 35) {
+            this._eventRewardPending.push(p.anonId);
+          }
+        }
+      }
+    }
+    if (ev.phase === 'complete' && now >= ev.endsAt) {
+      this.event = null;
+      this._nextEventAt = now + EVENT_INTERVAL_MS;
+    }
+  }
+
+  #eventSnapshot() {
+    if (!this.event) return null;
+    const ev = this.event;
+    const remaining = ev.enemyIds.filter((id) => {
+      const e = this.enemies.find((x) => x.id === id);
+      return e && e.hp > 0;
+    }).length;
+    return { title: ev.title, phase: ev.phase, endsAt: ev.endsAt, point: ev.point, remaining };
+  }
+
   step(dt) {
     this.tick++;
     const now = Date.now();
@@ -361,13 +451,18 @@ export class AuthoritativeWorld {
       }
     }
 
+    this.#stepEvent(now);
+    const eventRewards = this._eventRewardPending.splice(0);
+
     return {
       tick: this.tick,
       players: Array.from(this.players.values()),
       enemies: this.enemies,
       lootNodes: this.lootNodes.map((n) => ({ id: n.id, collected: n.collected })),
       campObjects: this.campObjects,
-      combatEvents
+      combatEvents,
+      event: this.#eventSnapshot(),
+      eventRewards
     };
   }
 }

@@ -1,7 +1,7 @@
 import { WebSocketServer } from 'ws';
 import { SessionManager } from './SessionManager.js';
 import { InputSanitizer } from './InputSanitizer.js';
-import { AuthoritativeWorld } from './AuthoritativeWorld.js';
+import { AuthoritativeWorld, EVENT_REWARD } from './AuthoritativeWorld.js';
 import { SignatureVerifier } from './SignatureVerifier.js';
 import { VoteGuard } from './VoteGuard.js';
 import { MasterLedger } from './MasterLedger.js';
@@ -145,6 +145,18 @@ wss.on('connection', (ws) => {
 setInterval(() => {
   const snapshot = world.step(1 / TICK_RATE);
   sessions.broadcast({ type: 'S2C_WORLD_SNAPSHOT', ...snapshot });
+  // Награды мирового события: только участникам у точки, персонально каждому.
+  for (const anonId of snapshot.eventRewards || []) {
+    for (const [res, amount] of Object.entries(EVENT_REWARD.scrap)) {
+      inventory.addScrap(anonId, res, amount);
+    }
+    inventory.addItem(anonId, EVENT_REWARD.itemId);
+    const ws = sessions.wsForAnon(anonId);
+    if (ws) {
+      ws.send(JSON.stringify({ type: 'S2C_EVENT_REWARD', reward: EVENT_REWARD }));
+      sendInventory(ws, anonId);
+    }
+  }
 }, 1000 / TICK_RATE);
 
 console.log(`[AUTHORITATIVE SERVER] Running on ws://${HOST}:${PORT} @ ${TICK_RATE}Hz`);

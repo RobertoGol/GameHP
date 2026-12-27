@@ -90,3 +90,65 @@
 #damage-flash.show {
   opacity: 1;
 }
+
+/* Мировое событие: баннер сверху и панель награды по центру (стиль FO76-ивентов) */
+#event-banner {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 31;
+  padding: 8px 22px 10px;
+  text-align: center;
+  pointer-events: none;
+  border-color: var(--accent-amber, #ffb84d);
+}
+
+#event-banner[hidden], #event-reward-panel[hidden] {
+  display: none;
+}
+
+#event-banner-title {
+  font-size: 19px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: var(--accent-amber, #ffb84d);
+  text-transform: uppercase;
+}
+
+#event-banner-sub {
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+#event-reward-panel {
+  position: fixed;
+  top: 38%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 34;
+  padding: 14px 30px 16px;
+  text-align: center;
+  pointer-events: none;
+  border-color: var(--accent-amber, #ffb84d);
+  background: rgba(16, 14, 4, 0.88);
+}
+
+.event-reward-done {
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: var(--accent-green, #46ff82);
+}
+
+.event-reward-title {
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: var(--accent-amber, #ffb84d);
+  margin: 2px 0 8px;
+}
+
+.event-reward-line {
+  font-size: 15px;
+  line-height: 1.5;
+}

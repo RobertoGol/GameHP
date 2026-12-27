@@ -208,6 +208,41 @@ test('catalog: зум прицеливания — оптика уже обыч�
   assert.equal(adsFovFor('unknown'), Math.PI / 3);
 });
 
+test('world: событие — волна временных врагов, завершение с наградой участникам у точки', () => {
+  const world = new AuthoritativeWorld();
+  const near = world.ensurePlayer('near');
+  near.x = 20; near.z = -16;
+  const far = world.ensurePlayer('far');
+  far.x = -40; far.z = 40;
+
+  assert.equal(world.beginEvent(), true);
+  assert.equal(world.beginEvent(), false, 'второе событие параллельно не стартует');
+  world.event.endsAt = Date.now() - 1;
+  world.step(1 / 30);
+  assert.equal(world.event.phase, 'active');
+  const wave = world.enemies.filter((e) => e.temporary);
+  assert.equal(wave.length, 4);
+
+  // Временный враг не «респавнится» после смерти от выстрела.
+  const victim = wave[0];
+  victim.hp = 1;
+  near.lastFireTime = 0;
+  const from = { x: near.x, y: 1.4, z: near.z };
+  const len = Math.hypot(victim.x - from.x, victim.y - from.y, victim.z - from.z);
+  const hit = world.processShot('near', {
+    aimDir: { x: (victim.x - from.x) / len, y: (victim.y - from.y) / len, z: (victim.z - from.z) / len },
+    isVats: false
+  });
+  assert.ok(hit?.killed);
+  assert.equal(victim.respawnAt, undefined);
+
+  for (const e of wave) e.hp = 0;
+  const snap = world.step(1 / 30);
+  assert.equal(snap.event.phase, 'complete');
+  assert.deepEqual(snap.eventRewards, ['near'], 'награда — только игрокам у точки');
+  assert.equal(snap.event.remaining, 0);
+});
+
 test('client/server: враги MapGenerator совпадают с AuthoritativeWorld по id и типам', () => {
   const client = new WorldState();
   MapGenerator.populate(client);

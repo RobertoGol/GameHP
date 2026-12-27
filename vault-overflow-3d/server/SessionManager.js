@@ -31,6 +31,20 @@ export class SessionManager {
     this.sessions.delete(sessionId);
   }
 
+  wsForAnon(anonId) {
+    for (const s of this.sessions.values()) {
+      if (s.anonId === anonId && s.ws.readyState === 1) return s.ws;
+    }
+    return null;
+  }
+
+  sendToAnon(anonId, payload) {
+    const ws = this.wsForAnon(anonId);
+    if (!ws) return false;
+    ws.send(JSON.stringify(payload));
+    return true;
+  }
+
   broadcast(payload) {
     const msg = JSON.stringify(payload);
     for (const s of this.sessions.values()) {

@@ -38,6 +38,7 @@ import { NpcDialogView } from './ui/NpcDialogView.js';
 import { CampHudView } from './ui/CampHudView.js';
 import { CompassView } from './ui/CompassView.js';
 import { ObjectiveView } from './ui/ObjectiveView.js';
+import { EventView } from './ui/EventView.js';
 import { SoundFx } from './audio/SoundFx.js';
 import { MapView } from './ui/MapView.js';
 import { getItem } from '../shared/ItemCatalog.js';
@@ -171,6 +172,7 @@ async function bootstrap() {
   new CampHudView(world, bus);
   const compass = new CompassView(world, input);
   new ObjectiveView(world, bus);
+  new EventView(world, bus);
 
   // Звук: процедурные эффекты, будим аудио по первому жесту, M — вкл/выкл.
   const sfx = new SoundFx();
@@ -276,6 +278,13 @@ async function bootstrap() {
         local.x = serverEnemy.x;
         local.y = serverEnemy.y;
         local.z = serverEnemy.z;
+      } else if (serverEnemy.hp > 0) {
+        // Временные враги (волна мирового события) — добавляем по первому появлению.
+        world.enemies.push({
+          id: serverEnemy.id, name: serverEnemy.name, type: serverEnemy.type,
+          x: serverEnemy.x, y: serverEnemy.y, z: serverEnemy.z,
+          hp: serverEnemy.hp, maxHp: serverEnemy.maxHp, radius: serverEnemy.radius
+        });
       }
     }
     for (const serverLoot of snap.lootNodes || []) {
