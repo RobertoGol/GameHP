@@ -302,3 +302,26 @@
 .stat-figure-ring::after { right: -15px; }
 .stat-status-bottom { grid-template-columns: 1fr 1fr 0.8fr; }
 .item-dot { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border: 1px solid rgba(255, 255, 255, 0.3); }
+
+/* FO76: выбранная строка — яркая зелёная плашка с тёмным текстом */
+.item-row.selected { background: var(--accent-green, #46ff82); border-color: var(--accent-green, #46ff82); }
+.item-row.selected .item-row-name { color: var(--bg-void, #04120a); font-weight: bold; text-decoration: none; }
+.item-row.selected .item-action-btn { border-color: var(--bg-void, #04120a); color: var(--bg-void, #04120a); }
+.item-row.selected .item-action-btn:hover { background: var(--bg-void, #04120a); color: var(--accent-green, #46ff82); }
+.item-row.selected .item-state { color: var(--bg-void, #04120a); }
+/* Кукла со слотами в ПРЕДМЕТАХ */
+.inv-doll { position: relative; height: 170px; display: flex; justify-content: center; margin-bottom: 10px; }
+.inv-doll-fig { height: 160px; }
+.inv-tick { position: absolute; font-size: 10px; letter-spacing: 1px; opacity: 0.35; white-space: nowrap; }
+.inv-tick.on { opacity: 1; text-shadow: 0 0 6px rgba(70, 255, 130, 0.6); }
+.tick-head { top: 8px; right: 6px; }
+.tick-chest { top: 64px; right: 6px; }
+.tick-arm { top: 64px; left: 6px; }
+.tick-weapon { top: 98px; right: 6px; }
+.tick-legs { bottom: 4px; right: 6px; }
+/* Панель ВЕС/ЦЕНА осмотра и нижняя полоса ПРЕДМЕТОВ (как в FO76) */
+.item-wv { margin-top: 10px; border-top: 1px solid var(--border-dim, #2c5f3a); padding-top: 6px; }
+.item-wv-row { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 0; }
+.inv-bottom-strip { display: flex; border-top: 1px solid var(--border-active, #46ff82); margin-top: 10px; }
+.inv-bottom-strip span { flex: 1; text-align: center; padding: 6px 4px; font-size: 12px; border-right: 1px solid var(--border-dim, #2c5f3a); font-family: ui-monospace, monospace; }
+.inv-bottom-strip span:last-child { border-right: none; }

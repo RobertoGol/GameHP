@@ -71,6 +71,28 @@ export class InventoryView {
     });
   }
 
+  // Бумажная кукла со слотами экипировки (APPAREL в FO76): надетое подсвечено
+  #dollHtml(eq) {
+    const wornBySlot = new Map();
+    for (const id of eq.armorIds || []) {
+      const it = getItem(id);
+      if (it?.slot) wornBySlot.set(it.slot, it);
+    }
+    const tick = (pos, label, worn) =>
+      `<span class="inv-tick tick-${pos}${worn ? ' on' : ''}">— ${label}</span>`;
+    return `<div class="inv-doll">
+      <svg class="inv-doll-fig" viewBox="0 0 60 90" aria-hidden="true">
+        <circle cx="30" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M30 17 V48 M30 24 L14 34 M30 24 L46 34 M30 48 L20 78 M30 48 L40 78" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+      ${tick('head', 'ШЛЕМ', wornBySlot.get('helmet'))}
+      ${tick('chest', 'ГРУДЬ', wornBySlot.get('chest') || wornBySlot.get('power'))}
+      ${tick('arm', 'АКСЕССУАР', wornBySlot.get('accessory'))}
+      ${tick('weapon', 'ОРУЖИЕ', getItem(eq.weaponId))}
+      ${tick('legs', 'НОГИ', wornBySlot.get('legs'))}
+    </div>`;
+  }
+
   #actionFor(item) {
     const eq = this.world.equipment;
     if (item.category === 'weapon') {
@@ -178,11 +200,16 @@ export class InventoryView {
         <div class="item-stat-title">ITEM STATS</div>
         ${this.#statsFor(selected)}
         ${selected.description ? `<p class="item-inspect-desc">${PostModel.sanitize(selected.description)}</p>` : ''}
+        <div class="item-wv">
+          <div class="item-wv-row"><span>ВЕС</span><b class="hud-mono">${selected.weight ?? '—'}</b></div>
+          <div class="item-wv-row"><span>ЦЕНА</span><b class="hud-mono">${selected.value ?? '—'} Ⓒ</b></div>
+        </div>
         <div class="item-inspect-actions">${counts.has(selected.id) ? this.#actionFor(selected) : ''}</div>
       </div>` : '<div class="item-inspect">Выберите предмет для осмотра</div>';
 
     const weaponItem = getItem(eq.weaponId);
     const totalArmor = armorRatingFor(eq.armorIds || []);
+    const weaponDamage = eq.weaponId ? weaponDamageFor(eq.weaponId, eq.mods || []) : '—';
 
     const totalWeight = (items || []).reduce((sum, id) => sum + (getItem(id)?.weight || 0), 0);
     const filtersHtml = `<div class="inv-filters">${[['all', 'ВСЕ'], ...CATEGORY_TITLES].map(([key, label]) => `<button type="button" class="inv-filter ${this.filter === key ? 'active' : ''}" data-filter="${key}">${label}</button>`).join('')}</div>`;
@@ -202,8 +229,15 @@ export class InventoryView {
           ${sections || '<span style="opacity:0.7">Пусто — собирайте хлам в пустоши и крафтите на верстаках</span>'}
         </div>
         <div class="qna-form-col item-col">
+          ${this.#dollHtml(eq)}
           ${inspect}
         </div>
+      </div>
+      <div class="inv-bottom-strip">
+        <span>🔒 ВЕС ${Math.round(totalWeight * 10) / 10}</span>
+        <span>🛡 ЗАЩИТА ${totalArmor}</span>
+        <span>УРОН ${weaponDamage}</span>
+        <span>МОДЫ ${(eq.mods || []).length}/2</span>
       </div>
     `;
 

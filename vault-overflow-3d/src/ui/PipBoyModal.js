@@ -13,6 +13,22 @@ export class PipBoyModal {
     };
 
     this.#bindEvents();
+    this.#startClock();
+  }
+
+  // Механические счётчики на корпусе (дата в стиле FO76: год +76 — 2102)
+  #startClock() {
+    const dateEl = document.getElementById('pipboy-date');
+    const clockEl = document.getElementById('pipboy-clock');
+    if (!dateEl || !clockEl) return;
+    const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const tick = () => {
+      const now = new Date();
+      dateEl.textContent = `${String(now.getDate()).padStart(2, '0')} ${MONTHS[now.getMonth()]} ${now.getFullYear() + 76}`;
+      clockEl.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    };
+    tick();
+    setInterval(tick, 1000);
   }
 
   #bindEvents() {
