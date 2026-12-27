@@ -39,7 +39,8 @@ export class InputSanitizer {
         w: Boolean(data.keys?.w),
         a: Boolean(data.keys?.a),
         s: Boolean(data.keys?.s),
-        d: Boolean(data.keys?.d)
+        d: Boolean(data.keys?.d),
+        sprint: Boolean(data.keys?.sprint)
       };
     } else if (data.type === 'C2S_ACTION_FIRE') {
       const d = data.aimDir;

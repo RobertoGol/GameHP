@@ -17,7 +17,8 @@ export class PhysicsRules {
 
     const len = Math.hypot(mx, mz);
     if (len > 0) {
-      const speed = Constants.MAX_SPEED * (entity.speedMult || 1);
+      const sprinting = Boolean(keys.sprint) && entity.ap > 0;
+      const speed = Constants.MAX_SPEED * (entity.speedMult || 1) * (sprinting ? 1.45 : 1);
       const nx = entity.x + (mx / len) * speed * dt;
       const nz = entity.z + (mz / len) * speed * dt;
 

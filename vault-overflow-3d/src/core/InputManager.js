@@ -11,7 +11,7 @@ export class InputManager {
   constructor(canvas, eventBus) {
     this.canvas = canvas;
     this.bus = eventBus;
-    this.keys = { w: false, a: false, s: false, d: false };
+    this.keys = { w: false, a: false, s: false, d: false, sprint: false };
     this.yaw = 0;
     this.pitch = 0.35;
     this.zoomDistance = 6.8;
@@ -96,6 +96,7 @@ export class InputManager {
   }
 
   #onKeyDown(e) {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.sprint = true;
     const move = MOVE_KEYS[e.code];
     if (move) {
       this.keys[move] = true;
@@ -123,6 +124,7 @@ export class InputManager {
   }
 
   #onKeyUp(e) {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.sprint = false;
     const move = MOVE_KEYS[e.code];
     if (move) {
       this.keys[move] = false;

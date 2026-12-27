@@ -423,15 +423,22 @@ export class AuthoritativeWorld {
       while (queue.length > 0) {
         const inp = queue.shift();
         PhysicsRules.applyMovement(p, inp.keys, inp.yaw, inp.dt);
+        p._sprinting = Boolean(inp.keys?.sprint && (inp.keys.w || inp.keys.a || inp.keys.s || inp.keys.d));
+        if (p._sprinting) p._sprintTime = (p._sprintTime || 0) + (inp.dt || 0);
         if (Number.isInteger(inp.seq) && inp.seq > p.lastSeq) p.lastSeq = inp.seq;
       }
-      if (p.shieldActive) {
+      if (p._sprinting && p.ap > 0 && !p.shieldActive) {
+        // Спринт съедает AP (12/с по времени пакетов вместо регенерации): бодро, но не вечно.
+        p.ap = Math.max(0, p.ap - 12 * (p._sprintTime || 0));
+      } else if (p.shieldActive) {
         const drainMult = p.mods?.includes('hex_emitter_mk2') ? 0.6 : 1;
         p.ap = Math.max(0, p.ap - Constants.SHIELD_DRAIN_PER_SEC * drainMult * dt);
         if (p.ap <= 0) p.shieldActive = false;
       } else {
         p.ap = Math.min(100, p.ap + 15 * dt);
       }
+      p._sprinting = false;
+      p._sprintTime = 0;
       // Медленная регенерация HP вне боя — играбельно без вечной беготни за стимпаками.
       if (p.hp > 0 && p.hp < 100 && now - (p.lastDamageAt || 0) > 5000) {
         p.hp = Math.min(100, p.hp + 2 * dt);
