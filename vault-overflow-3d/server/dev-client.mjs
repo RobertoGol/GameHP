@@ -82,6 +82,22 @@ gameServer.on('exit', (code) => {
   if (code !== null && code !== 0) shutdown(code);
 });
 
+function openBrowser(url) {
+  if (process.env.VAULT_NO_OPEN) return;
+  const onWin = process.platform === 'win32';
+  const cmd = process.platform === 'darwin' ? 'open' : onWin ? 'rundll32' : 'xdg-open';
+  const args = onWin ? ['url.dll,FileProtocolHandler', url] : [url];
+  try {
+    const child = spawn(cmd, args, { stdio: 'ignore', detached: true });
+    child.on('error', () => {}); // нет xdg-open/браузера — не падаем, адрес уже напечатан
+    child.unref();
+  } catch {
+    // Игнорируем: пользователь откроет адрес вручную.
+  }
+}
+
 staticServer.listen(CLIENT_PORT, '0.0.0.0', () => {
+  console.log(`[DEV] Игра: http://localhost:${CLIENT_PORT} — откройте этот адрес в браузере (Ctrl+C — остановить)`);
   console.log(`[DEV] Client http://0.0.0.0:${CLIENT_PORT}  /ws -> 127.0.0.1:${GAME_PORT}`);
+  openBrowser(`http://localhost:${CLIENT_PORT}`);
 });
