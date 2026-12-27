@@ -4,14 +4,21 @@ export class WebGLContext {
     this.gl = canvas.getContext('webgl', { antialias: true });
     if (!this.gl) throw new Error('WebGL not supported');
 
+    this.pixelRatioCap = 1; // настройка качества: 'high' поднимет до min(DPR, 2)
+
     this.gl.enable(this.gl.DEPTH_TEST);
     this.gl.enable(this.gl.BLEND);
     this.gl.blendFunc(this.gl.SRC_ALPHA, this.gl.ONE_MINUS_SRC_ALPHA);
   }
 
+  setPixelRatioCap(cap) {
+    this.pixelRatioCap = Math.max(1, Number(cap) || 1);
+  }
+
   resizeIfNeeded() {
-    const width = this.canvas.clientWidth;
-    const height = this.canvas.clientHeight;
+    const cap = this.pixelRatioCap || 1;
+    const width = Math.max(1, Math.floor(this.canvas.clientWidth * cap));
+    const height = Math.max(1, Math.floor(this.canvas.clientHeight * cap));
     if (this.canvas.width !== width || this.canvas.height !== height) {
       this.canvas.width = width;
       this.canvas.height = height;

@@ -5,6 +5,7 @@ export class SoundFx {
   constructor() {
     this.ctx = null;
     this.enabled = true;
+    this.volume = 1; // 0..1 из настроек
   }
 
   ensure() {
@@ -29,7 +30,7 @@ export class SoundFx {
     osc.type = type;
     osc.frequency.setValueAtTime(freq, t0);
     if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
-    gain.gain.setValueAtTime(vol, t0);
+    gain.gain.setValueAtTime(vol * (this.volume ?? 1), t0);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(gain).connect(this.ctx.destination);
     osc.start(t0);

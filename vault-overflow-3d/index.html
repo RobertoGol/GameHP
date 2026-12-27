@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./styles/pipboy-items.css">
   <link rel="stylesheet" href="./styles/camp-hud.css">
   <link rel="stylesheet" href="./styles/hud-extras.css">
+  <link rel="stylesheet" href="./styles/menus.css">
 
 </head>
 <body class="theme-fallout">
@@ -115,6 +116,7 @@
       <button type="button" data-action="vats" class="dock-btn">[Q] V.A.T.S.</button>
       <button type="button" data-action="camp" class="dock-btn">[B] C.A.M.P.</button>
       <button type="button" data-action="view" class="dock-btn">[V] ВИД</button>
+      <button type="button" data-action="menu" class="dock-btn">[ESC] МЕНЮ</button>
       <button type="button" data-action="pipboy" class="dock-btn accent-btn">[TAB] PIP-BOY</button>
     </nav>
   </footer>
@@ -160,6 +162,79 @@
       </div>
     </div>
   </dialog>
+
+
+  <div id="main-menu" class="menu-overlay">
+    <div class="menu-card">
+      <div class="menu-kicker">RobCo Industries // Wasteland Code Network</div>
+      <h1 class="menu-title">VAULT<span>OVERFLOW</span></h1>
+      <div class="menu-subtitle">Пустоши · Выживание · Легенды</div>
+      <label class="menu-name-label" for="menu-name-input">Имя жителя</label>
+      <input id="menu-name-input" class="menu-name-input" maxlength="24" placeholder="Безымянный житель" autocomplete="off">
+      <nav class="menu-buttons">
+        <button type="button" class="menu-btn menu-btn-primary" data-menu-action="play">Играть</button>
+        <button type="button" class="menu-btn" data-menu-action="settings">Настройки</button>
+        <button type="button" class="menu-btn" data-menu-action="help">Как играть</button>
+      </nav>
+      <div id="menu-conn-status" class="menu-conn is-pending">СВЯЗЬ С СЕРВЕРОМ: ПОДКЛЮЧЕНИЕ…</div>
+      <div class="menu-footer">Enter — играть. Серверный мир продолжает жить, пока вы в меню.</div>
+    </div>
+  </div>
+
+  <div id="pause-menu" class="menu-overlay" hidden>
+    <div class="menu-card">
+      <div class="menu-kicker">Vault-Overflow</div>
+      <h2 class="menu-title-small">ПАУЗА</h2>
+      <nav class="menu-buttons">
+        <button type="button" class="menu-btn menu-btn-primary" data-menu-action="resume">Продолжить</button>
+        <button type="button" class="menu-btn" data-menu-action="settings">Настройки</button>
+        <button type="button" class="menu-btn" data-menu-action="help">Как играть</button>
+        <button type="button" class="menu-btn" data-menu-action="main">В главное меню</button>
+      </nav>
+      <div class="menu-footer">ESC — продолжить. Мир на сервере продолжает жить и без вас.</div>
+    </div>
+  </div>
+
+  <div id="settings-panel" class="menu-overlay" hidden>
+    <div class="menu-card">
+      <div class="menu-kicker">RobCo Industries</div>
+      <h2 class="menu-title-small">НАСТРОЙКИ</h2>
+      <label class="setting-row"><span>Звук</span><input type="checkbox" id="set-sound"></label>
+      <label class="setting-row"><span>Громкость</span><input type="range" id="set-volume" min="0" max="100" step="1"><b id="set-volume-val">100%</b></label>
+      <label class="setting-row"><span>Чувствительность мыши</span><input type="range" id="set-sens" min="40" max="200" step="5"><b id="set-sens-val">x1.00</b></label>
+      <label class="setting-row"><span>Инверсия оси Y</span><input type="checkbox" id="set-invert"></label>
+      <label class="setting-row"><span>Качество графики</span><select id="set-quality"><option value="high">Высокое</option><option value="low">Низкое (быстрее)</option></select></label>
+      <nav class="menu-buttons" style="margin-top:18px">
+        <button type="button" class="menu-btn" data-menu-action="settings-back">Назад</button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="help-panel" class="menu-overlay" hidden>
+    <div class="menu-card menu-card-wide">
+      <div class="menu-kicker">RobCo Industries</div>
+      <h2 class="menu-title-small">КАК ИГРАТЬ</h2>
+      <div class="help-grid">
+        <div><b>WASD</b><span>Движение</span></div>
+        <div><b>SHIFT</b><span>Спринт (тратит AP)</span></div>
+        <div><b>ПКМ + мышь</b><span>Камера / прицел</span></div>
+        <div><b>ЛКМ</b><span>Огонь</span></div>
+        <div><b>Колесо</b><span>Зум камеры</span></div>
+        <div><b>E</b><span>Действие / разговор</span></div>
+        <div><b>TAB</b><span>Pip-Boy: вещи, карта, герой</span></div>
+        <div><b>B</b><span>C.A.M.P. — строительство</span></div>
+        <div><b>Q</b><span>V.A.T.S. — автонаводка</span></div>
+        <div><b>SPACE</b><span>Энергощит (AP)</span></div>
+        <div><b>V</b><span>Вид от 1-го / 3-го лица</span></div>
+        <div><b>T</b><span>Фонарь</span></div>
+        <div><b>M</b><span>Звук вкл/выкл</span></div>
+        <div><b>ESC</b><span>Пауза и меню</span></div>
+      </div>
+      <nav class="menu-buttons">
+        <button type="button" class="menu-btn" data-menu-action="help-back">Назад</button>
+      </nav>
+    </div>
+  </div>
 
   <script type="module" src="./src/main.js"></script>
 </body>

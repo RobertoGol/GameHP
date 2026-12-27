@@ -16,6 +16,9 @@ export class InputManager {
     this.pitch = 0.35;
     this.zoomDistance = 6.8;
     this.uiBlocked = false;
+    this.menuOpen = false; // главное меню/пауза открыты: Tab и док-действия игнорим
+    this.sensMultiplier = 1; // из настроек: множитель чувствительности мыши
+    this.invertY = false; // из настроек: инверсия оси Y камеры
     this.viewMode = 'third'; // 'third' | 'first' — переключается клавишей V
     this.lantern = false; // фонарь (T): пятно света перед игроком, ночная читаемость
     this._dragging = false;
@@ -52,9 +55,10 @@ export class InputManager {
     addEventListener('mousemove', (e) => {
       if (!this._dragging || this.uiBlocked) return;
       // В прицеливании (ПКМ) обзор ведём плавнее — снайперская точность, а не рывки.
-      const sens = this.aiming ? 0.45 : 1;
+      const sens = (this.aiming ? 0.45 : 1) * (this.sensMultiplier || 1);
+      const ySign = this.invertY ? -1 : 1;
       this.yaw -= e.movementX * 0.005 * sens;
-      this.pitch = Math.max(0.1, Math.min(1.2, this.pitch + e.movementY * 0.003 * sens));
+      this.pitch = Math.max(0.1, Math.min(1.2, this.pitch + e.movementY * 0.003 * sens * ySign));
     });
 
     this.canvas.addEventListener('wheel', (e) => {
@@ -92,6 +96,8 @@ export class InputManager {
       this.bus.emit('input:camp');
     } else if (action === 'view') {
       this.#toggleView();
+    } else if (action === 'menu') {
+      this.bus.emit('input:menu_toggle');
     }
     // Кнопку Pip-Boy обрабатывает сам PipBoyModal.
   }
@@ -106,7 +112,7 @@ export class InputManager {
     }
     if (e.code === 'Tab' || e.code === 'KeyI') {
       e.preventDefault();
-      if (!e.repeat) this.bus.emit('ui:toggle_pipboy');
+      if (!e.repeat && !this.menuOpen) this.bus.emit('ui:toggle_pipboy');
       return;
     }
     if (this.uiBlocked || e.repeat) return;

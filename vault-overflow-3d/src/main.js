@@ -39,6 +39,7 @@ import { CampHudView } from './ui/CampHudView.js';
 import { CompassView } from './ui/CompassView.js';
 import { ObjectiveView } from './ui/ObjectiveView.js';
 import { EventView } from './ui/EventView.js';
+import { MenuController } from './ui/MenuController.js';
 import { SoundFx } from './audio/SoundFx.js';
 import { MapView } from './ui/MapView.js';
 import { getItem } from '../shared/ItemCatalog.js';
@@ -178,15 +179,39 @@ async function bootstrap() {
   const compass = new CompassView(world, input);
   new ObjectiveView(world, bus);
   new EventView(world, bus);
+  // Меню: игра стартует в главном меню (attract-камера), ввод заблокирован до «Играть».
+  const menus = new MenuController(bus, input);
+  let pendingMenuName = null; // имя из главного меню, пока серверный профиль не пришёл
 
   // Звук: процедурные эффекты, будим аудио по первому жесту, M — вкл/выкл.
   const sfx = new SoundFx();
   addEventListener('keydown', () => sfx.ensure());
   addEventListener('pointerdown', () => sfx.ensure());
   bus.on('input:fire', () => sfx.shoot(getItem(world.localPlayer.weaponId)?.energy));
+  const applySettings = (st) => {
+    sfx.enabled = st.sound;
+    sfx.volume = st.volume;
+    input.sensMultiplier = st.sensitivity;
+    input.invertY = st.invertY;
+    const dpr = window.devicePixelRatio || 1;
+    renderer.ctx.setPixelRatioCap(st.quality === 'high' ? Math.min(dpr, 2) : 1);
+  };
+  bus.on('settings:changed', applySettings);
+  applySettings(menus.settings);
+  bus.on('menu:click', () => { sfx.ensure(); sfx.click(); });
+  bus.on('menu:play', ({ name }) => {
+    sfx.ensure();
+    sfx.click();
+    if (name && world.profile && world.profile.name !== name) {
+      bus.emit('profile:save', { ...world.profile, name });
+    } else if (name) {
+      pendingMenuName = name;
+    }
+    hud.appendLog(name ? `Житель: ${name}` : 'Добро пожаловать в пустоши');
+  });
   bus.on('input:mute', () => {
-    sfx.enabled = !sfx.enabled;
-    hud.appendLog(sfx.enabled ? 'Звук включён' : 'Звук отключён (M — вернуть)');
+    const on = menus.toggleSound();
+    hud.appendLog(on ? 'Звук включён' : 'Звук отключён (M — вернуть)');
   });
   bus.on('net:S2C_COMBAT_EVENT', (e) => {
     if (e.attackerId !== identity.anonId) return;
@@ -275,6 +300,14 @@ async function bootstrap() {
       if (me.profile) {
         world.profile = me.profile;
         world.localPlayer.profile = me.profile;
+        menus.setProfileName(me.profile.name);
+        if (pendingMenuName && pendingMenuName !== me.profile.name) {
+          const nm = pendingMenuName;
+          pendingMenuName = null;
+          bus.emit('profile:save', { ...me.profile, name: nm });
+        } else if (pendingMenuName) {
+          pendingMenuName = null;
+        }
       }
     }
     for (const ev of snap.combatEvents || []) {
@@ -356,7 +389,11 @@ async function bootstrap() {
       hud.updateBoss(bossTarget);
     },
     (t) => {
-      renderer.render(world, input, t);
+      // В главном меню — кинематографичный облёт вокруг жителя; в игре/паузе — живой ввод.
+      const viewInput = menus.isMainMenu
+        ? { yaw: t * 0.07, pitch: 0.52, aiming: false, lantern: false, viewMode: 'third', zoomDistance: 10 }
+        : input;
+      renderer.render(world, viewInput, t);
       vatsView.update(canvas);
     }
   ).start();
