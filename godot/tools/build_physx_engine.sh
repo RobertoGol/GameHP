@@ -26,7 +26,15 @@ for cmd in git cmake clang scons python3; do
   command -v "$cmd" >/dev/null || { echo "  нет: $cmd"; missing=1; }
 done
 [ "$missing" = 0 ] || { echo "Поставь недостающее и запусти снова."; exit 1; }
-python3 -c "import zstandard" 2>/dev/null || python3 -m pip install --user zstandard
+if ! python3 -c "import zstandard" 2>/dev/null; then
+  echo "==> zstandard не найден, ставлю (Arch: python-zstandard, иначе pip)"
+  if command -v pacman >/dev/null; then
+    sudo pacman -S --needed python-zstandard || python3 -m pip install --user --break-system-packages zstandard
+  else
+    python3 -m pip install --user --break-system-packages zstandard || python3 -m pip install --user zstandard
+  fi
+fi
+python3 -c "import zstandard" 2>/dev/null || { echo "zstandard так и не встал — поставь вручную: sudo pacman -S python-zstandard"; exit 1; }
 
 if [ ! -d "$ENGINE/.git" ]; then
   echo "==> Клон Godot 4.8 с модулем godot_physx (uno1982/godot, feature/physx5-module)"

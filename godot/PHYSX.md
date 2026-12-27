@@ -35,10 +35,11 @@
 ### Linux (Arch)
 
 ```bash
-sudo pacman -S base-devel scons cmake clang python-pip cuda   # cuda — только для GPU
-python3 -m pip install --user zstandard
+sudo pacman -S base-devel scons cmake clang python-zstandard   # + cuda — только для GPU
+# (pip install zstandard на Arch умирает с externally-managed-environment — PEP 668)
 
 ./godot/tools/build_physx_engine.sh            # CPU-сборка редактора + шаблонов
+# ^ запускать ИЗ КОРНЯ репозитория (GameHP), не из vault-overflow-3d/
 ./godot/tools/build_physx_engine.sh --gpu      # + GPU (нужен CUDA 12.8 и NVIDIA-видеокарта от Turing, sm_75+)
 ```
 
