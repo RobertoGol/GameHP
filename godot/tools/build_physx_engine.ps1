@@ -1,0 +1,59 @@
+# Сборка кастомного редактора Godot 4.8 с модулем godot_physx (PhysX 5) — Windows.
+# Требования: Visual Studio с C++ workload (+ компонент "MSVC v143" для SDK/Blast при VS 2026),
+# Windows SDK, D3D12 Agility SDK, CMake, Python + SCons + zstandard.
+# GPU-вариант: winget install Nvidia.CUDA --version 12.8 (нужен свежий терминал после установки).
+# Использование: ./godot/tools/build_physx_engine.ps1 [-Gpu] [-SkipTemplates] [-Jobs N]
+param(
+    [switch]$Gpu,
+    [switch]$SkipTemplates,
+    [int]$Jobs = 0
+)
+$ErrorActionPreference = "Stop"
+
+if ($Jobs -eq 0) { $Jobs = [Environment]::ProcessorCount }
+$Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$Engine = Join-Path $Root ".engine\godot-physx"
+$SdkHintDir = Join-Path $Root ".engine\physx-sdk"
+
+foreach ($cmd in @("git", "cmake", "scons", "python")) {
+    if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
+        throw "Не найден инструмент: $cmd. Поставь зависимости и запусти снова."
+    }
+}
+python -c "import zstandard" 2>$null || python -m pip install zstandard
+
+if (-not (Test-Path (Join-Path $Engine ".git"))) {
+    Write-Host "==> Клон Godot 4.8 с модулем godot_physx (uno1982/godot, feature/physx5-module)"
+    New-Item -ItemType Directory -Force (Split-Path $Engine) | Out-Null
+    git clone --branch feature/physx5-module https://github.com/uno1982/godot.git $Engine
+}
+Set-Location $Engine
+
+Write-Host "==> Сборка PhysX SDK (gpu=$Gpu)"
+if ($Gpu) {
+    python modules/godot_physx/misc/build_physx.py --platform windows --gpu
+} else {
+    python modules/godot_physx/misc/build_physx.py --platform windows
+}
+
+$Sdk = Get-ChildItem -Path $SdkHintDir -Recurse -Directory -Filter include -ErrorAction SilentlyContinue |
+    Select-Object -First 1 | ForEach-Object { $_.Parent.FullName }
+if (-not $Sdk) {
+    throw "Не нашёл собранный SDK в $SdkHintDir — возьми путь из вывода build_physx.py и пересобери scons вручную с physx_sdk=<path>."
+}
+Write-Host "==> SDK: $Sdk"
+
+$GpuScons = @()
+if ($Gpu) { $GpuScons = @("physx_gpu=yes") }
+
+Write-Host "==> Редактор Godot + PhysX (jobs=$Jobs)"
+scons platform=windows target=editor jobs=$Jobs physx_sdk=$Sdk @GpuScons
+
+if (-not $SkipTemplates) {
+    Write-Host "==> Шаблоны экспорта с PhysX"
+    scons platform=windows target=template_release jobs=$Jobs physx_sdk=$Sdk @GpuScons
+}
+
+Write-Host ""
+Write-Host "Готово. Редактор: $Engine\bin\godot.windows.editor.x86_64.exe"
+Write-Host "Запуск: `"$Engine\bin\godot.windows.editor.x86_64.exe`" --path `"$Root\godot`""

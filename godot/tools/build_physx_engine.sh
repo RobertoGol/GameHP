@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Сборка кастомного редактора Godot 4.8 с модулем godot_physx (PhysX 5, классический путь).
+# Движок и SDK клонируются в <repo>/.engine/ (в .gitignore, в репозиторий не попадают).
+# Использование: ./godot/tools/build_physx_engine.sh [--gpu] [--skip-templates] [--jobs=N]
+set -euo pipefail
+
+GPU=0
+SKIP_TEMPLATES=0
+JOBS="$(nproc)"
+for arg in "$@"; do
+  case "$arg" in
+    --gpu) GPU=1 ;;
+    --skip-templates) SKIP_TEMPLATES=1 ;;
+    --jobs=*) JOBS="${arg#--jobs=}" ;;
+    *) echo "unknown arg: $arg" >&2; exit 2 ;;
+  esac
+done
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+ENGINE="$ROOT/.engine/godot-physx"
+SDK_HINT_DIR="$ROOT/.engine/physx-sdk"
+
+echo "==> Проверка зависимостей (Arch: sudo pacman -S base-devel scons cmake clang python-pip)"
+missing=0
+for cmd in git cmake clang scons python3; do
+  command -v "$cmd" >/dev/null || { echo "  нет: $cmd"; missing=1; }
+done
+[ "$missing" = 0 ] || { echo "Поставь недостающее и запусти снова."; exit 1; }
+python3 -c "import zstandard" 2>/dev/null || python3 -m pip install --user zstandard
+
+if [ ! -d "$ENGINE/.git" ]; then
+  echo "==> Клон Godot 4.8 с модулем godot_physx (uno1982/godot, feature/physx5-module)"
+  mkdir -p "$(dirname "$ENGINE")"
+  git clone --branch feature/physx5-module https://github.com/uno1982/godot.git "$ENGINE"
+fi
+cd "$ENGINE"
+
+echo "==> Сборка PhysX SDK (gpu=$GPU)"
+GPU_FLAG=""
+[ "$GPU" = 1 ] && GPU_FLAG="--gpu"
+# shellcheck disable=SC2086
+python3 modules/godot_physx/misc/build_physx.py --platform linuxbsd $GPU_FLAG
+
+SDK="$(find "$SDK_HINT_DIR" -maxdepth 4 -type d -name include | head -n1 | xargs -r dirname)"
+if [ -z "$SDK" ]; then
+  echo "Не нашёл собранный SDK в $SDK_HINT_DIR."
+  echo "Посмотри путь установки в выводе build_physx.py выше и пересобери scons вручную с physx_sdk=<path>."
+  exit 1
+fi
+echo "==> SDK: $SDK"
+
+GPU_SCONS=""
+[ "$GPU" = 1 ] && GPU_SCONS="physx_gpu=yes"
+echo "==> Редактор Godot + PhysX (jobs=$JOBS)"
+# shellcheck disable=SC2086
+scons platform=linuxbsd target=editor jobs="$JOBS" physx_sdk="$SDK" $GPU_SCONS
+
+if [ "$SKIP_TEMPLATES" = 0 ]; then
+  echo "==> Шаблоны экспорта с PhysX (без них экспортированная игра откатится на стоковую физику)"
+  # shellcheck disable=SC2086
+  scons platform=linuxbsd target=template_release jobs="$JOBS" physx_sdk="$SDK" $GPU_SCONS
+fi
+
+echo
+echo "Готово."
+echo "  Редактор:  $ENGINE/bin/godot.linuxbsd.editor.x86_64"
+echo "  Запуск:    \"$ENGINE/bin/godot.linuxbsd.editor.x86_64\" --path \"$ROOT/godot\""

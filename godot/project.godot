@@ -19,6 +19,10 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[physics]
+
+3d/physics_engine="PhysX"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
