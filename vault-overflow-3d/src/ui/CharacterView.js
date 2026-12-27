@@ -92,12 +92,13 @@ export class CharacterView {
     const armorNames = (eq.armorIds || []).map((id) => PostModel.sanitize(getItem(id)?.name || id));
     const modNames = (eq.mods || []).map((id) => PostModel.sanitize(getItem(id)?.name || id));
     const stimpaks = (this.world.inventory?.items || []).filter((id) => id === 'stimpak').length;
+    const totalWeight = Math.round((this.world.inventory?.items || []).reduce((sum, id) => sum + (getItem(id)?.weight || 0), 0) * 10) / 10;
     const food = Math.round(lp.food ?? 100);
     const water = Math.round(lp.water ?? 100);
     const quick = SPECIAL.map(([key, , letter]) =>
       `<div class="stat-quick-cell"><span class="q-letter">${letter}</span>${special[key] ?? 4}</div>`).join('');
     const list = (arr) => (arr.length
-      ? arr.map((n) => `<div class="stat-status-row"><span>${n}</span></div>`).join('')
+      ? arr.map((n) => `<div class="stat-status-row stat-eq-row"><span>${n}</span></div>`).join('')
       : '<div class="stat-status-row"><span style="opacity:0.7">—</span></div>');
 
     return `
@@ -124,7 +125,7 @@ export class CharacterView {
         <div>
           <div class="stat-status-title">ЭКИПИРОВКА</div>
           <div class="stat-status-row"><span>ОРУЖИЕ</span></div>
-          <div class="stat-status-row"><span class="accent-amber">${weaponName}</span></div>
+          <div class="stat-status-row stat-eq-row"><span class="accent-amber">${weaponName}</span></div>
           <div class="stat-status-row"><span>БРОНЯ</span></div>
           ${list(armorNames)}
           <div class="stat-status-row"><span>МОДЫ</span></div>
@@ -139,6 +140,10 @@ export class CharacterView {
         <div>
           <div class="stat-status-row"><span>AP</span><b class="hud-mono">${ap}/${maxAp}</b></div>
           <div class="bar-track"><div class="bar-fill-ap" style="width:${(ap / maxAp) * 100}%"></div></div>
+        </div>
+        <div>
+          <div class="stat-status-row"><span>ВЕС</span><b class="hud-mono">${totalWeight}</b></div>
+          <div class="bar-track"><div class="bar-fill-ap" style="width:${Math.min(100, totalWeight * 2)}%"></div></div>
         </div>
       </div>`;
   }

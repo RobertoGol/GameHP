@@ -197,3 +197,14 @@
 /* Не сползаем под верхнюю полосу C.A.M.P.: лог идёт ниже неё, босс — тоже */
 .event-log { top: 54px; }
 .hud-boss-box { margin-top: 40px; }
+
+/* Пока открыт Pip-Boy, игровой HUD не торчит обрубками из-под модалки (как в FO76) */
+#event-log, #tutorial-hint, #objective, #compass-wrap, .hud-boss-box, .hud-plate, .quick-dock { transition: opacity 0.18s ease; }
+body:has(#pipboy-modal[open]) #event-log,
+body:has(#pipboy-modal[open]) #tutorial-hint,
+body:has(#pipboy-modal[open]) #objective,
+body:has(#pipboy-modal[open]) #compass-wrap,
+body:has(#pipboy-modal[open]) .hud-boss-box,
+body:has(#pipboy-modal[open]) .hud-plate,
+body:has(#pipboy-modal[open]) .quick-dock,
+body:has(#pipboy-modal[open]) #interact-prompt { opacity: 0; pointer-events: none; }

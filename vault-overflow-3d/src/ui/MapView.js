@@ -26,13 +26,13 @@ function regionName(player) {
 
 // Ключевые точки с рисованными значками (подписи как на бумажной карте).
 const LANDMARKS = [
-  { name: 'ХИЖИНА', x: 14, z: 18, icon: 'house' },
-  { name: 'АМБАР', x: -20, z: -22, icon: 'barn' },
+  { name: 'ХИЖИНА', x: 14, z: 18, icon: 'house', lx: 12, ly: -12 },
+  { name: 'АМБАР', x: -20, z: -22, icon: 'barn', lx: -16, ly: 18 },
   { name: 'БАШНЯ', x: 26, z: -26, icon: 'tower' },
-  { name: 'САМОЛЁТ', x: 30, z: 21, icon: 'plane' },
-  { name: 'РУИНЫ', x: 20, z: -16, icon: 'ruins' },
+  { name: 'САМОЛЁТ', x: 30, z: 21, icon: 'plane', lx: -60, ly: 16 },
+  { name: 'РУИНЫ', x: 20, z: -16, icon: 'ruins', lx: -54, ly: 17 },
   { name: 'РУИНЫ', x: -20, z: 15, icon: 'ruins' },
-  { name: 'C.A.M.P.', x: -10.5, z: 20.5, icon: 'camp' },
+  { name: 'C.A.M.P.', x: -10.5, z: 20.5, icon: 'camp', lx: 12, ly: 14 },
   { name: 'ЧАЙНАЯ', x: 11, z: 33, icon: 'teapot' }
 ];
 
@@ -273,7 +273,7 @@ export function drawWorldMap(ctx, world, size, blotches, peaks, now = 0) {
       ctx.fillStyle = '#b3542e';
       ctx.fill();
     }
-    label(lm.name, px, py, lm.x > 18 ? -64 : 12, lm.z < -18 ? 16 : 4);
+    label(lm.name, px, py, lm.lx ?? (lm.x > 18 ? -64 : 12), lm.ly ?? (lm.z < -18 ? 16 : 4));
   }
 
   // Лут — мягкие синие точки.

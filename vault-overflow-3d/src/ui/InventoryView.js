@@ -164,7 +164,7 @@ export class InventoryView {
         const count = counts.get(item.id) || 0;
         return `
         <div class="item-row ${selected ? 'selected' : ''}" data-item-id="${item.id}">
-          <span class="item-row-name" data-inspect="${item.id}">${PostModel.sanitize(item.name)}${count > 1 ? ` <span class="hud-mono">x${count}</span>` : ''}</span>
+          <span class="item-row-name" data-inspect="${item.id}"><span class="item-dot" style="background:rgb(${item.color.map((c) => Math.round(c * 255)).join(',')})"></span>${PostModel.sanitize(item.name)}${count > 1 ? ` <span class="hud-mono">x${count}</span>` : ''}</span>
           <span class="item-row-actions">${this.#actionFor(item)}</span>
         </div>`;
       }).join('');
