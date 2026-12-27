@@ -1,3 +1,5 @@
+import { WORLD_COLLIDERS } from './Colliders.js';
+
 export class PlayerMovement {
   constructor(worldState, inputManager, sampler, prediction, socketClient) {
     this.world = worldState;
@@ -5,6 +7,7 @@ export class PlayerMovement {
     this.sampler = sampler;
     this.prediction = prediction;
     this.net = socketClient;
+    this.prediction.colliders = WORLD_COLLIDERS;
   }
 
   update(dt) {

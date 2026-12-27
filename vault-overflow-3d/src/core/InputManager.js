@@ -25,6 +25,7 @@ export class InputManager {
     this._mouseDown = false;
     this._fireTimer = null;
     this._dockShield = false;
+    this._expectedUnlock = false; // мы сами отпустили захват (Pip-Boy/меню) — не трактовать как Esc
     this._bind();
   }
 
@@ -37,6 +38,8 @@ export class InputManager {
       if (this.uiBlocked) return;
       if (e.button === 2) this._dragging = true;
       if (e.button === 0 && e.target === this.canvas) {
+        // Первый клик по игре захватывает мышь (камера за движением), выстрела нет.
+        if (!this.#isLocked()) { this.lockPointer(); return; }
         this._mouseDown = true;
         this.#fireOnce();
         this._fireTimer = setInterval(() => this.#fireOnce(), 360);
@@ -52,8 +55,11 @@ export class InputManager {
       }
     });
 
+    document.addEventListener('pointerlockchange', () => this.#onLockChange());
+
     addEventListener('mousemove', (e) => {
-      if (!this._dragging || this.uiBlocked) return;
+      if (this.uiBlocked) { this.#unlockIfBlocked(); return; }
+      if (!this._dragging && !this.#isLocked()) return;
       // В прицеливании (ПКМ) обзор ведём плавнее — снайперская точность, а не рывки.
       const sens = (this.aiming ? 0.45 : 1) * (this.sensMultiplier || 1);
       const ySign = this.invertY ? -1 : 1;
@@ -74,6 +80,46 @@ export class InputManager {
   // Прицеливание: ПКМ удерживается (тот же жест, что вращает камеру, — как в FO76).
   get aiming() {
     return this._dragging && !this.uiBlocked;
+  }
+
+  #isLocked() {
+    return document.pointerLockElement === this.canvas;
+  }
+
+  /** Захватить мышь: камера следует за движением без зажатых кнопок (pointer lock). */
+  lockPointer() {
+    if (this.uiBlocked || this.menuOpen || this.#isLocked()) return;
+    try {
+      const p = this.canvas.requestPointerLock();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch {
+      // Браузер/iframe запретил захват — останется вращение с зажатой ПКМ.
+    }
+  }
+
+  unlockPointer() {
+    if (!this.#isLocked()) return;
+    this._expectedUnlock = true;
+    try {
+      document.exitPointerLock();
+    } catch {
+      this._expectedUnlock = false;
+    }
+  }
+
+  #unlockIfBlocked() {
+    if (this.uiBlocked) this.unlockPointer();
+  }
+
+  #onLockChange() {
+    if (this.#isLocked()) return;
+    if (this._expectedUnlock) {
+      this._expectedUnlock = false;
+      return;
+    }
+    // Esc внутри pointer lock браузер обрабатывает сам (keydown не долетает):
+    // выход из захвата = запрос меню, как пауза в FO76 по Esc.
+    if (!this.uiBlocked && !this.menuOpen) this.bus.emit('input:menu_toggle');
   }
 
   #toggleView() {
@@ -113,11 +159,17 @@ export class InputManager {
     // Как в FO76: Tab — Pip-Boy на последнюю вкладку, I — сразу предметы, M — карта.
     if (e.code === 'Tab') {
       e.preventDefault();
-      if (!e.repeat && !this.menuOpen) this.bus.emit('ui:toggle_pipboy');
+      if (!e.repeat && !this.menuOpen) {
+        this.bus.emit('ui:toggle_pipboy');
+        this.#unlockIfBlocked();
+      }
       return;
     }
     if (e.code === 'KeyI' || e.code === 'KeyM') {
-      if (!e.repeat && !this.menuOpen) this.bus.emit('ui:open_pipboy', e.code === 'KeyI' ? 'inv' : 'map');
+      if (!e.repeat && !this.menuOpen) {
+        this.bus.emit('ui:open_pipboy', e.code === 'KeyI' ? 'inv' : 'map');
+        this.#unlockIfBlocked();
+      }
       return;
     }
     if (this.uiBlocked || e.repeat) return;

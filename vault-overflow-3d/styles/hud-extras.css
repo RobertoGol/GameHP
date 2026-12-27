@@ -94,7 +94,7 @@
 /* Мировое событие: баннер сверху и панель награды по центру (стиль FO76-ивентов) */
 #event-banner {
   position: fixed;
-  top: 64px;
+  top: 112px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 31;

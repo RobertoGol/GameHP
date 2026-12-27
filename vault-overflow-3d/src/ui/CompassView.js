@@ -136,9 +136,11 @@ export class CompassView {
         ctx.lineTo(x - 5, 24);
         ctx.closePath();
         ctx.fill();
-        ctx.font = 'bold 8px system-ui, sans-serif';
-        ctx.fillStyle = '#ff8ae8';
-        ctx.fillText('EVENT', x, 11);
+        if (drawnLabels.every((lx) => Math.abs(lx - x) > 30)) {
+          ctx.font = 'bold 8px system-ui, sans-serif';
+          ctx.fillStyle = '#ff8ae8';
+          ctx.fillText('EVENT', x, 11);
+        }
       }
     }
 

@@ -4,6 +4,7 @@ import { VatsMath } from '../shared/VatsMath.js';
 import { Math3D } from '../shared/Math3D.js';
 import { Constants } from '../shared/Constants.js';
 import { getItem, armorRatingFor, weaponDamageFor } from '../shared/ItemCatalog.js';
+import { WORLD_COLLIDERS } from '../src/world/Colliders.js';
 
 // Авторитетная симуляция: позиции, урон, экипировка, лут, C.A.M.P. и ИИ врагов — только сервер.
 // Координаты верстаков, лута и врагов должны совпадать с клиентскими MapGenerator/BuildingGenerator.
@@ -430,7 +431,7 @@ export class AuthoritativeWorld {
       if (!p) continue;
       while (queue.length > 0) {
         const inp = queue.shift();
-        PhysicsRules.applyMovement(p, inp.keys, inp.yaw, inp.dt);
+        PhysicsRules.applyMovement(p, inp.keys, inp.yaw, inp.dt, WORLD_COLLIDERS);
         p._sprinting = Boolean(inp.keys?.sprint && (inp.keys.w || inp.keys.a || inp.keys.s || inp.keys.d));
         if (p._sprinting) p._sprintTime = (p._sprintTime || 0) + (inp.dt || 0);
         if (Number.isInteger(inp.seq) && inp.seq > p.lastSeq) p.lastSeq = inp.seq;

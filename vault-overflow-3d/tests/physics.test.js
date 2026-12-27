@@ -30,6 +30,20 @@ describe('PhysicsRules (Anti-Cheat Movement)', () => {
     assert.ok(Math.abs(Math.abs(tired.z) - Constants.MAX_SPEED) < 1e-5);
   });
 
+  it('не проходит сквозь здания: выталкивается по грани AABB', () => {
+    const box = [{ x1: 2, x2: 4, z1: -1, z2: 1 }];
+    const walker = { x: 0, z: 0, yaw: 0, ap: 100 };
+    // Вправо (+X) шагами по 0.1 c — встал у западной грани с запасом R=0.55.
+    for (let i = 0; i < 10; i++) PhysicsRules.applyMovement(walker, { d: true }, 0, 0.1, box);
+    assert.ok(Math.abs(walker.x - 1.45) < 1e-9, `x=${walker.x}`);
+    assert.equal(walker.z, 0);
+
+    // Вне полосы здания — проходит свободно.
+    const passer = { x: 0, z: 5, yaw: 0, ap: 100 };
+    PhysicsRules.applyMovement(passer, { d: true }, 0, 1.0, box);
+    assert.ok(passer.x > 4);
+  });
+
   it('блокирует выход за пределы WORLD_BOUNDS', () => {
     const player = { x: Constants.WORLD_BOUNDS - 1, z: 0, yaw: 0 };
     PhysicsRules.applyMovement(player, { w: false, a: false, s: false, d: true }, 0, 1.0);

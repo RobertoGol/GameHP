@@ -1,4 +1,23 @@
 import { Mat4 } from '../math/Mat4.js';
+import { WORLD_COLLIDERS } from '../world/Colliders.js';
+
+// t пересечения отрезка (o + d*t, t∈[0,1]) с AABB, или null.
+function segmentBoxT(ox, oy, oz, dx, dy, dz, x1, y1, z1, x2, y2, z2) {
+  let tmin = 0, tmax = 1;
+  const axes = [[ox, dx, x1, x2], [oy, dy, y1, y2], [oz, dz, z1, z2]];
+  for (const [o, d, lo, hi] of axes) {
+    if (Math.abs(d) < 1e-9) {
+      if (o < lo || o > hi) return null;
+      continue;
+    }
+    let t1 = (lo - o) / d, t2 = (hi - o) / d;
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return null;
+  }
+  return tmin;
+}
 
 // Камера жителя: орбитальная от третьего лица с плавным следованием (lerp)
 // и вид от первого лица (глаз в голове) — переключение клавишей V, как в Fallout 76.
@@ -44,11 +63,26 @@ export class CameraThirdPerson {
 
     const t = this._smoothTarget;
 
-    this.eye = {
+    let eye = {
       x: t.x + Math.sin(yaw) * Math.cos(clampedPitch) * this.distance,
       y: Math.max(0.7, t.y + this.heightOffset + Math.sin(clampedPitch) * this.distance),
       z: t.z + Math.cos(yaw) * Math.cos(clampedPitch) * this.distance
     };
+
+    // Камера не залезает внутрь зданий: укорачиваем отрезок голова→глаз
+    // до первого твёрдого AABB (высота зданий ~5.5 м, запас 0.3 м).
+    const head = { x: t.x, y: t.y + this.heightOffset, z: t.z };
+    const dx = eye.x - head.x, dy = eye.y - head.y, dz = eye.z - head.z;
+    let allowed = 1;
+    for (const c of WORLD_COLLIDERS) {
+      const hit = segmentBoxT(head.x, head.y, head.z, dx, dy, dz, c.x1 - 0.3, 0, c.z1 - 0.3, c.x2 + 0.3, 5.5, c.z2 + 0.3);
+      if (hit !== null && hit < allowed) allowed = hit;
+    }
+    if (allowed < 1) {
+      const k = Math.max(0.12, allowed * 0.92);
+      eye = { x: head.x + dx * k, y: Math.max(0.7, head.y + dy * k), z: head.z + dz * k };
+    }
+    this.eye = eye;
 
     const lookTarget = { x: targetPos.x, y: targetPos.y + 1.3, z: targetPos.z };
     this.lastView = Mat4.lookAt(this.eye, lookTarget);

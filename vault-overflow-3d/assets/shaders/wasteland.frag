@@ -49,8 +49,8 @@ float hexGrid(vec2 uv) {
 void main() {
   vec3 N = normalize(v_norm);
 
-  // Цикл дня/ночи: полный круг ~4 мин, старт утром. dayFactor: 0 = ночь, 1 = день.
-  float sunPhase = 0.85 + u_time * 0.026;
+  // Цикл дня/ночи: полный круг ~7.5 мин, старт утром — день длиннее, ночь читаемая. dayFactor: 0 = ночь, 1 = день.
+  float sunPhase = 0.85 + u_time * 0.014;
   float sunSin = sin(sunPhase);
   float dayFactor = smoothstep(-0.22, 0.38, sunSin);
   vec3 sunDir = normalize(vec3(cos(sunPhase) * 0.62, sunSin, -0.78));
@@ -60,8 +60,8 @@ void main() {
     vec3 dir = normalize(v_localPos);
     float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
 
-    vec3 horizon = mix(vec3(0.10, 0.12, 0.17), vec3(0.84, 0.76, 0.60), dayFactor);
-    vec3 zenith = mix(vec3(0.02, 0.04, 0.10), vec3(0.35, 0.55, 0.76), dayFactor);
+    vec3 horizon = mix(vec3(0.16, 0.19, 0.26), vec3(0.84, 0.76, 0.60), dayFactor);
+    vec3 zenith = mix(vec3(0.045, 0.07, 0.16), vec3(0.35, 0.55, 0.76), dayFactor);
     vec3 col = mix(horizon, zenith, pow(h, 1.25));
 
     float sunAmount = max(dot(dir, sunDir), 0.0);
@@ -84,7 +84,7 @@ void main() {
     float stars = step(0.997, starHash) * (1.0 - dayFactor) * smoothstep(0.05, 0.45, dir.y);
     col += vec3(0.9, 0.95, 1.0) * stars * 0.8;
 
-    vec3 horizonFog = mix(vec3(0.10, 0.13, 0.16), vec3(0.58, 0.66, 0.58), dayFactor);
+    vec3 horizonFog = mix(vec3(0.15, 0.18, 0.23), vec3(0.58, 0.66, 0.58), dayFactor);
     col = mix(horizonFog, col, smoothstep(-0.08, 0.02, dir.y));
     gl_FragColor = vec4(col, 1.0);
     return;
@@ -92,7 +92,7 @@ void main() {
 
   vec3 V = normalize(u_camPos - v_worldPos);
   float camDist = length(u_camPos - v_worldPos);
-  vec3 fogColor = mix(vec3(0.09, 0.12, 0.15), vec3(0.58, 0.66, 0.58), dayFactor);
+  vec3 fogColor = mix(vec3(0.15, 0.18, 0.23), vec3(0.58, 0.66, 0.58), dayFactor);
 
   // Режим 1: земля — сочная зелень, осенние пятна, скальные выходы, река, шоссе.
   if (u_type == 1) {
@@ -142,7 +142,11 @@ void main() {
     float edgeLine = (1.0 - smoothstep(0.06, 0.16, abs(abs(v_worldPos.x) - roadHalf + 0.3))) * roadMask;
     surface = mix(surface, vec3(0.58, 0.56, 0.48), edgeLine * 0.35);
 
-    surface *= mix(0.42, 1.0, dayFactor);
+    // Мелкое зерно поверх крупных пятен — земля не выглядит камуфляжной тканью.
+    float grain = hash(floor(v_worldPos.xz * 6.0));
+    float grain2 = hash(floor(v_worldPos.xz * 23.0) + 17.0);
+    surface *= 0.90 + grain * 0.14 + grain2 * 0.07;
+    surface *= mix(0.56, 1.0, dayFactor);
     float fog = exp(-camDist * u_fogScale * 0.013);
     gl_FragColor = vec4(mix(fogColor, surface, clamp(fog, 0.30, 1.0)), 1.0);
     return;
@@ -179,7 +183,7 @@ void main() {
   vec3 H = normalize(L + V);
   float spec = pow(max(dot(N, H), 0.0), 28.0);
   vec3 lit = u_color * diff * vec3(1.06, 1.02, 0.94) + vec3(0.18) * spec * dayFactor;
-  lit *= mix(0.42, 1.0, dayFactor) * mix(vec3(0.65, 0.78, 1.10), vec3(1.0), dayFactor);
+  lit *= mix(0.58, 1.0, dayFactor) * mix(vec3(0.65, 0.78, 1.10), vec3(1.0), dayFactor);
 
   float fogFactor = clamp(1.0 - exp(-camDist * u_fogScale * 0.009), 0.0, 0.66);
   gl_FragColor = vec4(mix(lit, fogColor, fogFactor), 1.0);
