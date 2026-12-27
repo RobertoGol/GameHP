@@ -11,3 +11,7 @@ image-search/
 
 # Собранный движок Godot+PhysX и PhysX SDK (сборка скриптами godot/tools/)
 .engine/
+
+# Логи локальных сборок
+build.log
+tree.txt
