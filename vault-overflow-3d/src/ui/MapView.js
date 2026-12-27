@@ -56,7 +56,7 @@ const ROUTE_SHIELDS = [
 
 // Чистая отрисовка карты в квадрат size×size внутри ctx (канвас может быть
 // больше — тогда квадрат центрируется на бумажном фоне).
-export function drawWorldMap(ctx, world, size, blotches, peaks, now = 0) {
+export function drawWorldMap(ctx, world, size, blotches, peaks, now = 0, view = null) {
   const cw = ctx.canvas?.width || size;
   const ch = ctx.canvas?.height || size;
   const INK = '#4a3b22';
@@ -75,6 +75,15 @@ export function drawWorldMap(ctx, world, size, blotches, peaks, now = 0) {
   // Лист внутри квадрата чуть светлее полей.
   ctx.fillStyle = '#e0cfa5';
   ctx.fillRect(0, 0, SIZE, SIZE);
+
+  // Вид карты (зум/панорама Pip-Boy): масштаб вокруг центра листа у точки (cx,cz).
+  // Рамка и заголовки ниже рисуются уже без этого трансформа — в обычных координатах.
+  ctx.save();
+  if (view && (view.zoom !== 1 || view.cx || view.cz)) {
+    ctx.translate(SIZE / 2, SIZE / 2);
+    ctx.scale(view.zoom, view.zoom);
+    ctx.translate(-toPx(view.cx || 0), -toPx(view.cz || 0));
+  }
 
   // Акварельные пятна местности.
   for (const b of blotches) {
@@ -367,6 +376,8 @@ export function drawWorldMap(ctx, world, size, blotches, peaks, now = 0) {
   drawArrow(2, 2, 'rgba(58,47,28,0.45)');
   drawArrow(0, 0, '#fdfcf5');
 
+  ctx.restore();
+
   // Сгибы листа и кольцо от кружки.
   ctx.strokeStyle = 'rgba(255,248,225,0.35)';
   ctx.lineWidth = 2;
@@ -442,6 +453,68 @@ export class MapView {
     this.ctx = this.canvas.getContext('2d');
     this.container.appendChild(this.canvas);
 
+    // Зум колесом (к точке курсора), панорама перетаскиванием, сброс — двойным кликом.
+    this.view = { zoom: 1, cx: 0, cz: 0 };
+    const PX_PER_M = SIZE / (HALF * 2);
+    const clampCenter = () => {
+      this.view.cx = Math.max(-HALF, Math.min(HALF, this.view.cx));
+      this.view.cz = Math.max(-HALF, Math.min(HALF, this.view.cz));
+    };
+    const cursorPx = (e) => {
+      const r = this.canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) / Math.max(1, r.width)) * SIZE,
+        y: ((e.clientY - r.top) / Math.max(1, r.height)) * SIZE
+      };
+    };
+    const toWorld = (e) => {
+      const u = cursorPx(e);
+      return {
+        x: this.view.cx + (u.x - SIZE / 2) / (PX_PER_M * this.view.zoom),
+        z: this.view.cz + (u.y - SIZE / 2) / (PX_PER_M * this.view.zoom)
+      };
+    };
+    this.canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const before = toWorld(e);
+      const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+      this.view.zoom = Math.max(1, Math.min(4, this.view.zoom * factor));
+      const u = cursorPx(e);
+      this.view.cx = before.x - (u.x - SIZE / 2) / (PX_PER_M * this.view.zoom);
+      this.view.cz = before.z - (u.y - SIZE / 2) / (PX_PER_M * this.view.zoom);
+      clampCenter();
+      this.render(true);
+    }, { passive: false });
+    let drag = null;
+    this.canvas.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, y: e.clientY };
+      this.canvas.setPointerCapture(e.pointerId);
+      this.canvas.style.cursor = 'grabbing';
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const r = this.canvas.getBoundingClientRect();
+      const dxw = ((e.clientX - drag.x) / Math.max(1, r.width)) * SIZE / (PX_PER_M * this.view.zoom);
+      const dzw = ((e.clientY - drag.y) / Math.max(1, r.height)) * SIZE / (PX_PER_M * this.view.zoom);
+      this.view.cx -= dxw;
+      this.view.cz -= dzw;
+      clampCenter();
+      drag = { x: e.clientX, y: e.clientY };
+      this.render(true);
+    });
+    const endDrag = () => { drag = null; this.canvas.style.cursor = 'grab'; };
+    this.canvas.addEventListener('pointerup', endDrag);
+    this.canvas.addEventListener('pointercancel', endDrag);
+    this.canvas.addEventListener('dblclick', () => {
+      this.view = { zoom: 1, cx: 0, cz: 0 };
+      this.render(true);
+    });
+    this.canvas.style.cursor = 'grab';
+    const hint = document.createElement('div');
+    hint.textContent = 'Колесо мыши — зум · перетаскивание — панорама · двойной клик — сброс вида';
+    hint.style.cssText = 'text-align:center;font-size:11px;opacity:0.75;padding-top:4px';
+    this.container.appendChild(hint);
+
     // Фоновый канвас меню паузы (ESC поверх карты).
     this.pauseCanvas = document.getElementById('pause-map');
     this.pauseCtx = this.pauseCanvas?.getContext('2d') || null;
@@ -486,7 +559,7 @@ export class MapView {
   render(force = false, now = performance.now()) {
     if (!force && now - this._lastRender < 250) return;
     this._lastRender = now;
-    drawWorldMap(this.ctx, this.world, SIZE, this._blotches, this._peaks, now);
+    drawWorldMap(this.ctx, this.world, SIZE, this._blotches, this._peaks, now, this.view);
   }
 
   renderPause(force = false, now = performance.now()) {
