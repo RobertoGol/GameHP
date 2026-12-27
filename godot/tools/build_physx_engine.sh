@@ -63,13 +63,30 @@ cd "$ENGINE"
 echo "==> Сборка PhysX SDK (gpu=$GPU)"
 GPU_FLAG=""
 [ "$GPU" = 1 ] && GPU_FLAG="--gpu"
+LOG="$ROOT/.engine/physx-sdk-build.log"
 # shellcheck disable=SC2086
-python3 modules/godot_physx/misc/build_physx.py --platform linuxbsd $GPU_FLAG
+python3 modules/godot_physx/misc/build_physx.py --platform linuxbsd $GPU_FLAG 2>&1 | tee "$LOG"
 
-SDK="$(find "$SDK_HINT_DIR" -maxdepth 4 -type d -name include | head -n1 | xargs -r dirname)"
+# SDK берём из вывода самого build_physx.py (он печатает physx_sdk=<path>) —
+# эвристика «первый include» ошибочно цепляла чужие SDK (Alembic и т.п.).
+SDK="$(grep -oE 'physx_sdk=[^[:space:]]+' "$LOG" | tail -n1 | cut -d= -f2- || true)"
 if [ -z "$SDK" ]; then
-  echo "Не нашёл собранный SDK в $SDK_HINT_DIR."
-  echo "Посмотри путь установки в выводе build_physx.py выше и пересобери scons вручную с physx_sdk=<path>."
+  for cand in "$SDK_HINT_DIR"/install/*/PhysX; do
+    [ -f "$cand/include/foundation/PxQuat.h" ] && { SDK="$cand"; break; }
+  done
+fi
+if [ -z "$SDK" ]; then
+  f="$(find "$SDK_HINT_DIR" -path '*/include/foundation/PxQuat.h' 2>/dev/null | head -n1)"
+  [ -n "$f" ] && SDK="$(dirname "$(dirname "$(dirname "$f")")")"
+fi
+case "$(uname -m)" in
+  aarch64|arm64) LIBSUB="bin/linux.aarch64/release" ;;
+  *)             LIBSUB="bin/linux.x86_64/release" ;;
+esac
+if [ -z "$SDK" ] || [ ! -f "$SDK/include/foundation/PxQuat.h" ] || [ ! -d "$SDK/$LIBSUB" ]; then
+  echo "Собранный SDK не найден (ожидаю $SDK_HINT_DIR/install/<preset>/PhysX с include/foundation/PxQuat.h и $LIBSUB)."
+  echo "Что вообще лежит в SDK Hint: $SDK_HINT_DIR"; ls "$SDK_HINT_DIR" 2>/dev/null
+  echo "Посмотри путь в $LOG и пересобери scons вручную с physx_sdk=<path>."
   exit 1
 fi
 echo "==> SDK: $SDK"

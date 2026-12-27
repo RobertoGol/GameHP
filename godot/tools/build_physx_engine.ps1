@@ -32,16 +32,26 @@ if (-not (Test-Path (Join-Path $Engine "SConstruct"))) {
 Set-Location $Engine
 
 Write-Host "==> Сборка PhysX SDK (gpu=$Gpu)"
+$Log = Join-Path $Root ".engine\physx-sdk-build.log"
 if ($Gpu) {
-    python modules/godot_physx/misc/build_physx.py --platform windows --gpu
+    python modules/godot_physx/misc/build_physx.py --platform windows --gpu 2>&1 | Tee-Object $Log
 } else {
-    python modules/godot_physx/misc/build_physx.py --platform windows
+    python modules/godot_physx/misc/build_physx.py --platform windows 2>&1 | Tee-Object $Log
 }
 
-$Sdk = Get-ChildItem -Path $SdkHintDir -Recurse -Directory -Filter include -ErrorAction SilentlyContinue |
-    Select-Object -First 1 | ForEach-Object { $_.Parent.FullName }
+# SDK — из вывода build_physx.py (печатает physx_sdk=<path>); поиск по первому include
+# ошибочно цеплял чужие SDK (Alembic). Фолбэк: install/<preset>/PhysX с PxQuat.h.
+$Sdk = $null
+$hit = Select-String -Path $Log -Pattern 'physx_sdk=([^\s]+)' -ErrorAction SilentlyContinue | Select-Object -Last 1
+if ($hit) { $Sdk = $hit.Matches[0].Groups[1].Value }
 if (-not $Sdk) {
-    throw "Не нашёл собранный SDK в $SdkHintDir — возьми путь из вывода build_physx.py и пересобери scons вручную с physx_sdk=<path>."
+    $cand = Get-ChildItem -Path (Join-Path $SdkHintDir "install\*\PhysX") -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName "include\foundation\PxQuat.h") } |
+        Select-Object -First 1
+    if ($cand) { $Sdk = $cand.FullName }
+}
+if (-not $Sdk -or -not (Test-Path (Join-Path $Sdk "include\foundation\PxQuat.h"))) {
+    throw "Не нашёл собранный SDK (ожидаю install/<preset>/PhysX с include\foundation\PxQuat.h) — смотри $Log и пересобери scons вручную с physx_sdk=<path>."
 }
 Write-Host "==> SDK: $Sdk"
 

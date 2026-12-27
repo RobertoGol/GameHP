@@ -18,5 +18,6 @@ test('сборочные скрипты движка с PhysX на месте (L
   assert.ok(sh.includes('physx_sdk='));
   assert.ok(sh.includes('python-zstandard'));
   assert.ok(sh.includes('--depth 1'));
+  assert.ok(sh.includes('PxQuat.h'));
   assert.ok(read('../../godot/PHYSX.md').includes('PhysX'));
 });
