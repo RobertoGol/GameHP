@@ -27,7 +27,24 @@ describe('Combat Raycast & V.A.T.S. Math', () => {
     assert.equal(RaycastHitbox.findHit(origin, { x: 1, y: 0, z: 0 }, enemies), null);
   });
 
-  it('ограничивает шанс V.A.T.S. в диапазоне [5%, 95%]', () => {
+  it('кривая шанса V.A.T.S.: база 68%, спад 2.2%/м (свободная стрельба важнее)', () => {
+    const p = { x: 0, y: 0, z: 0 };
+    assert.equal(VatsMath.calculateHitChance(p, { x: 0, y: 0, z: -10 }), 46); // 68 - 10*2.2
+    assert.equal(VatsMath.calculateHitChance(p, { x: 0, y: 0, z: -25 }), 13); // 68 - 25*2.2
+    assert.equal(Constants.VATS_AP_COST, 15);
+  });
+
+  it('свободная стрельба снисходительна: луч чуть мимо центра всё равно попадает', () => {
+    const origin = { x: 0, y: 1, z: 0 };
+    const dir = { x: 0, y: 0, z: -1 };
+    // Боковое отклонение 1.5 при «честном» радиусе 1.4 — промах; с доводкой ×1.15 — попадание.
+    const grazed = [{ id: 'graze', x: 1.5, y: 1, z: -10, hp: 100, radius: 1.4 }];
+    assert.equal(RaycastHitbox.findHit(origin, dir, grazed)?.id, 'graze');
+    const far = [{ id: 'far', x: 1.9, y: 1, z: -10, hp: 100, radius: 1.4 }];
+    assert.equal(RaycastHitbox.findHit(origin, dir, far), null);
+  });
+
+  it('ограничивает шанс V.A.T.S. в диапазоне [MIN, MAX] из Constants', () => {
     const p = { x: 0, y: 0, z: 0 };
     const pointBlank = { x: 0, y: 0, z: -1 };
     const sniperRange = { x: 0, y: 0, z: -100 };

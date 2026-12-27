@@ -1,3 +1,5 @@
+import { PostModel } from '../qna/PostModel.js';
+
 export class ChainView {
   constructor(chainLedger, eventBus) {
     this.ledger = chainLedger;
@@ -16,15 +18,15 @@ export class ChainView {
         <button id="btn-audit-chain" class="dock-btn accent-btn">🔍 АУДИТ ЦЕЛОСТНОСТИ (SHA-256)</button>
       </div>
       <div>
-        ${blocks.map(b => `
+        ${blocks.map((b) => `
           <div class="block-item">
             <div class="block-header">
               <span>BLOCK #${b.index} [NONCE: ${b.nonce}]</span>
-              <span>${b.timestamp}</span>
+              <span>${PostModel.sanitize(b.timestamp)}</span>
             </div>
-            <div class="block-hash-row">PREV: ${b.prevHash}</div>
-            <div class="block-hash-row">HASH: <b>${b.hash}</b></div>
-            <div class="block-payload">DATA: ${JSON.stringify(b.data)}</div>
+            <div class="block-hash-row">PREV: ${PostModel.sanitize(b.prevHash)}</div>
+            <div class="block-hash-row">HASH: <b>${PostModel.sanitize(b.hash)}</b></div>
+            <div class="block-payload">DATA: ${PostModel.sanitize(JSON.stringify(b.data))}</div>
           </div>
         `).join('')}
       </div>

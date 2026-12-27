@@ -5,6 +5,8 @@ export class PipBoyModal {
     this.dialog = document.getElementById('pipboy-modal');
     this.views = {
       qna: document.getElementById('tab-qna'),
+      stat: document.getElementById('tab-stat'),
+      map: document.getElementById('tab-map'),
       chain: document.getElementById('tab-chain'),
       inv: document.getElementById('tab-inv')
     };
@@ -16,36 +18,49 @@ export class PipBoyModal {
     this.bus.on('ui:toggle_pipboy', () => (this.dialog.open ? this.close() : this.open('qna')));
     this.bus.on('ui:open_pipboy', (tab) => this.open(tab));
 
-    document.querySelectorAll('[data-action="pipboy"]').forEach(btn => {
+    // Esc у <dialog> закрывает окно мимо нашего close() — снимаем блокировку ввода.
+    this.dialog.addEventListener('close', () => {
+      this.input.uiBlocked = false;
+    });
+
+    document.querySelectorAll('[data-action="pipboy"]').forEach((btn) => {
       btn.addEventListener('click', () => this.open('qna'));
     });
 
-    document.querySelectorAll('[data-close="pipboy-modal"]').forEach(btn => {
+    document.querySelectorAll('[data-close="pipboy-modal"]').forEach((btn) => {
       btn.addEventListener('click', () => this.close());
     });
 
-    document.querySelectorAll('.pip-tab').forEach(tabBtn => {
+    document.querySelectorAll('.pip-tab').forEach((tabBtn) => {
       tabBtn.addEventListener('click', () => this.switchTab(tabBtn.dataset.tab));
     });
   }
 
   open(tabName = 'qna') {
-    this.dialog.showModal();
+    if (!this.dialog.open) {
+      try {
+        this.dialog.showModal();
+      } catch {
+        return; // Уже открыто другим обработчиком
+      }
+    }
     this.input.uiBlocked = true;
     this.switchTab(tabName);
+    this.bus.emit('pipboy:opened', tabName);
   }
 
   close() {
-    this.dialog.close();
+    if (this.dialog.open) this.dialog.close();
     this.input.uiBlocked = false;
   }
 
   switchTab(tabName) {
-    document.querySelectorAll('.pip-tab').forEach(b => {
+    document.querySelectorAll('.pip-tab').forEach((b) => {
       b.classList.toggle('active', b.dataset.tab === tabName);
     });
     for (const [key, el] of Object.entries(this.views)) {
       el.hidden = key !== tabName;
     }
+    this.bus.emit('pipboy:tab', tabName);
   }
 }

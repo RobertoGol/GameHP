@@ -29,9 +29,26 @@ export class TerminalProximity {
       }
     }
 
+    if (!found) {
+      for (const npc of this.world.npcs || []) {
+        if (Math3D.distanceXZ(p, npc) <= Constants.INTERACT_RADIUS) {
+          found = { kind: 'npc', entity: npc };
+          break;
+        }
+      }
+    }
+
+    // NPC разворачивается лицом к игроку, когда тот рядом (косметика,yaw лоркализуемо).
+    for (const npc of this.world.npcs || []) {
+      if (Math3D.distanceXZ(p, npc) < 6) {
+        npc.yaw = Math.atan2(-(p.x - npc.x), -(p.z - npc.z));
+      }
+    }
+
     if (found?.entity.id !== this.world.activeInteractTarget?.entity.id) {
       this.world.activeInteractTarget = found;
-      this.bus.emit('ui:prompt', found ? `[E] ${found.entity.label}` : null);
+      const label = found?.kind === 'npc' ? found.entity.name : found?.entity.label;
+      this.bus.emit('ui:prompt', found ? `[E] ${label}` : null);
     }
   }
 
@@ -41,5 +58,6 @@ export class TerminalProximity {
 
     if (target.kind === 'terminal') this.bus.emit('ui:open_pipboy', 'qna');
     if (target.kind === 'workbench') this.bus.emit('ui:open_workbench', target.entity);
+    if (target.kind === 'npc') this.bus.emit('ui:open_npc', target.entity);
   }
 }

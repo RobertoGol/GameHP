@@ -75,3 +75,14 @@
 .pip-view[hidden] {
   display: none;
 }
+
+.hazard-stripes {
+  height: 8px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent-amber) 0 10px,
+    #151310 10px 20px
+  );
+  opacity: 0.85;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.6);
+}

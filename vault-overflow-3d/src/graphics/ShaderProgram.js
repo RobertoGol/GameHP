@@ -1,10 +1,12 @@
 export class ShaderProgram {
   constructor(gl, vsSource, fsSource) {
     this.gl = gl;
-    this.program = this.#link(
-      this.#compile(gl.VERTEX_SHADER, vsSource),
-      this.#compile(gl.FRAGMENT_SHADER, fsSource)
-    );
+    const vs = this.#compile(gl.VERTEX_SHADER, vsSource);
+    const fs = this.#compile(gl.FRAGMENT_SHADER, fsSource);
+    this.program = this.#link(vs, fs);
+    // Шейдеры больше не нужны как отдельные объекты после линковки.
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
     this.uniforms = new Map();
     this.attribs = new Map();
   }
@@ -14,7 +16,9 @@ export class ShaderProgram {
     this.gl.shaderSource(shader, src);
     this.gl.compileShader(shader);
     if (!this.gl.getShaderParameter(shader, this.gl.COMPILE_STATUS)) {
-      throw new Error(this.gl.getShaderInfoLog(shader));
+      const log = this.gl.getShaderInfoLog(shader);
+      this.gl.deleteShader(shader);
+      throw new Error(log);
     }
     return shader;
   }
@@ -24,6 +28,11 @@ export class ShaderProgram {
     this.gl.attachShader(prog, vs);
     this.gl.attachShader(prog, fs);
     this.gl.linkProgram(prog);
+    if (!this.gl.getProgramParameter(prog, this.gl.LINK_STATUS)) {
+      const log = this.gl.getProgramInfoLog(prog);
+      this.gl.deleteProgram(prog);
+      throw new Error(log);
+    }
     return prog;
   }
 
@@ -45,4 +54,3 @@ export class ShaderProgram {
     return this.attribs.get(name);
   }
 }
-

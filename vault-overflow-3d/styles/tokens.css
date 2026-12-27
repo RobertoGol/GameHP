@@ -5,12 +5,12 @@
   --bg-input: #050806;
 
   --border-dim: #1e3324;
-  --border-active: #39ff14;
+  --border-active: #46ff82;
   --border-amber: #b37b00;
   --vault-blue: #1e4d8c;
 
-  --accent-green: #39ff14;
-  --accent-green-dim: rgba(57, 255, 20, 0.16);
+  --accent-green: #46ff82;
+  --accent-green-dim: rgba(70, 255, 130, 0.16);
   --accent-amber: #ffb000;
   --accent-amber-dim: rgba(255, 176, 0, 0.16);
   --accent-cyan: #38bdf8;

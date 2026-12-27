@@ -19,7 +19,9 @@ export class RaycastHitbox {
 
     for (const target of targets) {
       if (target.hp <= 0) continue;
-      const dist = this.intersectSphere(origin, dir, target, target.radius || 1.2);
+      // Свободная стрельба слегка снисходительна к прицелу (+15% к радиусу):
+      // без V.A.T.S. играть комфортно, но это не притягивает пули за километр.
+      const dist = this.intersectSphere(origin, dir, target, (target.radius || 1.2) * 1.15);
       if (dist > 0 && dist < minDist) {
         minDist = dist;
         closestTarget = target;

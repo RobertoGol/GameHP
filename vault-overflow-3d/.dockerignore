@@ -1,0 +1,14 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+tests
+README.md
+src
+styles
+assets
+index.html
+nginx.conf
+docker-compose.yml
+Dockerfile
+.dockerignore

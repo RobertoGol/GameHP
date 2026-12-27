@@ -8,6 +8,7 @@ import { ClientPrediction } from './network/ClientPrediction.js';
 import { ServerReconciliation } from './network/ServerReconciliation.js';
 import { WebGLContext } from './graphics/WebGLContext.js';
 import { ShaderProgram } from './graphics/ShaderProgram.js';
+import { ShaderLoader } from './graphics/ShaderLoader.js';
 import { CameraThirdPerson } from './graphics/CameraThirdPerson.js';
 import { SceneRenderer } from './graphics/SceneRenderer.js';
 import { WorldState } from './world/WorldState.js';
@@ -17,6 +18,8 @@ import { CombatSystem } from './world/CombatSystem.js';
 import { LootSystem } from './world/LootSystem.js';
 import { TerminalProximity } from './world/TerminalProximity.js';
 import { WorkbenchInteract } from './world/WorkbenchInteract.js';
+import { CampBuilder } from './world/CampBuilder.js';
+import { VatsController } from './world/VatsController.js';
 import { KeyPairManager } from './crypto/KeyPairManager.js';
 import { AnonIdentity } from './crypto/AnonIdentity.js';
 import { TxSigner } from './crypto/TxSigner.js';
@@ -28,34 +31,111 @@ import { PipBoyModal } from './ui/PipBoyModal.js';
 import { WorkbenchView } from './ui/WorkbenchView.js';
 import { QnAFeedView } from './ui/QnAFeedView.js';
 import { ChainView } from './ui/ChainView.js';
-import { ShaderLoader } from './graphics/ShaderLoader.js';
-import { VatsController } from './world/VatsController.js';
 import { VatsOverlayView } from './ui/VatsOverlayView.js';
+import { InventoryView } from './ui/InventoryView.js';
+import { CharacterView } from './ui/CharacterView.js';
+import { NpcDialogView } from './ui/NpcDialogView.js';
+import { CampHudView } from './ui/CampHudView.js';
+import { CompassView } from './ui/CompassView.js';
+import { ObjectiveView } from './ui/ObjectiveView.js';
+import { SoundFx } from './audio/SoundFx.js';
+import { MapView } from './ui/MapView.js';
+import { getItem } from '../shared/ItemCatalog.js';
 
-const VS_SRC = `attribute vec3 a_pos; attribute vec3 a_norm; uniform mat4 u_proj, u_view, u_model; varying vec3 v_norm, v_wp; void main(){ vec4 wp = u_model * vec4(a_pos,1.0); v_wp = wp.xyz; v_norm = mat3(u_model)*a_norm; gl_Position = u_proj*u_view*wp; }`;
-const FS_SRC = `precision highp float; varying vec3 v_norm, v_wp; uniform vec3 u_color, u_camPos; uniform int u_type; uniform float u_time; void main(){ vec3 N = normalize(v_norm); vec3 L = normalize(vec3(0.5,0.9,0.4)); float d = max(dot(N,L),0.25); if(u_type==3){ float f = pow(1.0-abs(dot(N,normalize(u_camPos-v_wp))),2.0); gl_FragColor = vec4(u_color*1.3, clamp(0.2+f*0.7,0.0,0.9)); return; } gl_FragColor = vec4(u_color*d, 1.0); }`;
+// Резервные инлайн-шейдеры на случай, если внешние .vert/.frag недоступны
+// (открытие через file://, жёсткий CSP и т.п.). Интерфейс совпадает с wasteland.*.
+const FALLBACK_VS = `
+attribute vec3 a_pos; attribute vec3 a_norm;
+uniform mat4 u_proj, u_view, u_model;
+varying vec3 v_norm, v_worldPos, v_localPos;
+void main() {
+  vec4 wp = u_model * vec4(a_pos, 1.0);
+  v_worldPos = wp.xyz; v_localPos = a_pos;
+  v_norm = mat3(u_model) * a_norm;
+  gl_Position = u_proj * u_view * wp;
+}`;
+const FALLBACK_FS = `
+precision highp float;
+varying vec3 v_norm, v_worldPos, v_localPos;
+uniform vec3 u_color, u_camPos;
+uniform int u_type;
+uniform float u_time;
+uniform float u_fogScale;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main() {
+  vec3 N = normalize(v_norm);
+  vec3 L = normalize(vec3(0.5, 0.9, 0.4));
+  float d = max(dot(N, L), 0.25);
+  if (u_type == 4) {
+    vec3 dir = normalize(v_localPos);
+    float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+    vec3 col = mix(vec3(0.84, 0.76, 0.60), vec3(0.35, 0.55, 0.76), pow(h, 1.25));
+    float sun = pow(max(dot(dir, normalize(vec3(-0.45, 0.16, -0.88))), 0.0), 24.0);
+    col += vec3(1.0, 0.72, 0.42) * sun * 0.4;
+    gl_FragColor = vec4(col, 1.0);
+    return;
+  }
+  if (u_type == 1) {
+    float n = hash(floor(v_worldPos.xz * 0.8));
+    vec3 surf = u_color * (0.75 + n * 0.5);
+    float road = 1.0 - smoothstep(2.8, 3.3, abs(v_worldPos.x));
+    surf = mix(surf, vec3(0.13), road);
+    float dash = step(0.45, fract(v_worldPos.z * 0.085)) * (1.0 - smoothstep(0.10, 0.20, abs(v_worldPos.x))) * road;
+    surf = mix(surf, vec3(0.58, 0.44, 0.16), dash * 0.8);
+    float fog = exp(-length(v_worldPos.xz - u_camPos.xz) * u_fogScale * 0.025);
+    gl_FragColor = vec4(mix(vec3(0.58, 0.66, 0.58), surf, clamp(fog, 0.25, 1.0)), 1.0);
+    return;
+  }
+  if (u_type == 2) {
+    float scan = 0.75 + 0.25 * sin(v_worldPos.y * 45.0 - u_time * 8.0);
+    gl_FragColor = vec4(u_color * scan * 1.2, 1.0);
+    return;
+  }
+  if (u_type == 3) {
+    float f = pow(1.0 - abs(dot(N, normalize(u_camPos - v_worldPos))), 2.0);
+    gl_FragColor = vec4(u_color * 1.3, clamp(0.15 + f * 0.75, 0.0, 0.9));
+    return;
+  }
+  gl_FragColor = vec4(u_color * d, 1.0);
+}`;
+
+function showFatal(err) {
+  console.error(err);
+  const box = document.createElement('div');
+  box.className = 'fatal-error vault-panel';
+  box.textContent = `VAULT-OVERFLOW не удалось запустить:\n${err?.message || err}\n\nНужны WebGL и защищённый контекст (https или localhost).`;
+  document.body.appendChild(box);
+}
+
+function wsCandidates() {
+  const urls = [];
+  if (window.VAULT_WS_URL) urls.push(window.VAULT_WS_URL);
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  if (location.host) urls.push(`${proto}//${location.host}/ws`);
+  urls.push(`${proto}//${location.hostname || 'localhost'}:8080`);
+  return urls;
+}
+
+async function createRenderer(canvas) {
+  const webgl = new WebGLContext(canvas);
+  let shader;
+  try {
+    shader = await ShaderLoader.load(webgl.gl, './assets/shaders/wasteland.vert', './assets/shaders/wasteland.frag');
+  } catch (err) {
+    console.warn('Не удалось загрузить внешние шейдеры, использую встроенные:', err);
+    shader = new ShaderProgram(webgl.gl, FALLBACK_VS, FALLBACK_FS);
+  }
+  return new SceneRenderer(webgl, shader, new CameraThirdPerson());
+}
 
 async function bootstrap() {
-    const webgl = new WebGLContext(canvas);
-    const shader = await ShaderLoader.load(
-        webgl.gl,
-        './assets/shaders/wasteland.vert',
-        './assets/shaders/wasteland.frag'
-    );
-
-    const renderer = new SceneRenderer(webgl, shader, new CameraThirdPerson());
-
-  // Внутри bootstrap() после создания camera и renderer:
-  const camera = new CameraThirdPerson();
-  const renderer = new SceneRenderer(webgl, shader, camera);
-  new VatsController(world, bus);
-  const vatsView = new VatsOverlayView(world, camera, input, bus);
-
-
-  const bus = new EventBus();
   const canvas = document.getElementById('gl-canvas');
+  const bus = new EventBus();
   const world = new WorldState();
   MapGenerator.populate(world);
+
+  const renderer = await createRenderer(canvas);
+  const camera = renderer.camera;
 
   const identity = new AnonIdentity(new KeyPairManager());
   const handshake = await identity.createHandshakePacket();
@@ -64,8 +144,8 @@ async function bootstrap() {
   const ledger = new ChainLedger(new StorageAdapter(), bus);
   await ledger.loadFromCache();
 
-  const net = new SocketClient('ws://localhost:8080', bus);
-  net.connect(handshake);
+  const net = new SocketClient(wsCandidates()[0], bus);
+  net.connect(handshake, wsCandidates());
 
   const input = new InputManager(canvas, bus);
   const prediction = new ClientPrediction();
@@ -75,6 +155,8 @@ async function bootstrap() {
   const loot = new LootSystem(world, bus);
   const proximity = new TerminalProximity(world, bus);
   new WorkbenchInteract(world, net, bus);
+  new CampBuilder(world, net, bus);
+  new VatsController(world, bus);
 
   const qnaStore = new QnAStore(new TxSigner(identity), new PoWMiner(), ledger, net, bus);
   const hud = new HudView(bus);
@@ -83,21 +165,181 @@ async function bootstrap() {
   new WorkbenchView(world, input, bus);
   new QnAFeedView(qnaStore, bus);
   new ChainView(ledger, bus);
+  new InventoryView(world, bus);
+  new CharacterView(world, bus);
+  new NpcDialogView(world, input, bus);
+  new CampHudView(world, bus);
+  const compass = new CompassView(world, input);
+  new ObjectiveView(world, bus);
 
+  // Звук: процедурные эффекты, будим аудио по первому жесту, M — вкл/выкл.
+  const sfx = new SoundFx();
+  addEventListener('keydown', () => sfx.ensure());
+  addEventListener('pointerdown', () => sfx.ensure());
+  bus.on('input:fire', () => sfx.shoot(getItem(world.localPlayer.weaponId)?.energy));
+  bus.on('input:mute', () => {
+    sfx.enabled = !sfx.enabled;
+    hud.appendLog(sfx.enabled ? 'Звук включён' : 'Звук отключён (M — вернуть)');
+  });
+  bus.on('net:S2C_COMBAT_EVENT', (e) => {
+    if (e.attackerId !== identity.anonId) return;
+    if (e.dmg > 0) sfx.hit();
+    else if (e.miss) sfx.miss();
+  });
+  bus.on('net:S2C_KILL_REWARD', () => sfx.reward());
+  bus.on('net:S2C_NPC_GIFT', () => sfx.gift());
+  bus.on('net:S2C_ITEM_USED', () => sfx.use());
+  bus.on('sfx:objective', () => sfx.objective());
+  bus.on('sfx:down', () => sfx.down());
+  bus.on('equip:updated', () => sfx.click());
+  bus.on('input:view_toggle', ({ mode }) => {
+    hud.appendLog(mode === 'first' ? 'Вид от первого лица (V — обратно)' : 'Вид от третьего лица');
+    sfx.click();
+  });
+  bus.on('loot:pickup', () => sfx.pickup());
+  new MapView(world, bus);
+  const vatsView = new VatsOverlayView(world, camera, input, bus);
+
+  bus.on('loot:pickup', ({ nodeId }) => net.send({ type: 'C2S_LOOT_PICKUP', nodeId }));
+  bus.on('equip:request', (equipment) => net.send({ type: 'C2S_EQUIP', ...equipment }));
+  bus.on('item:use', ({ itemId }) => net.send({ type: 'C2S_USE_ITEM', itemId }));
+  bus.on('npc:gift', ({ npcId }) => net.send({ type: 'C2S_NPC_GIFT', npcId }));
+  bus.on('profile:save', (profile) => {
+    world.profile = profile;
+    world.localPlayer.profile = profile;
+    net.send({ type: 'C2S_PROFILE', profile });
+    hud.appendLog('Профиль жителя сохранён');
+  });
+  bus.on('net:connected', () => hud.appendLog('Соединение с сервером установлено'));
+  bus.on('net:disconnected', () => hud.appendLog('Нет соединения с сервером (игра продолжится локально)'));
+
+  bus.on('net:S2C_AUTH_OK', () => hud.appendLog(`Авторизация ${identity.anonId}`));
+  bus.on('net:S2C_INVENTORY_SYNC', (packet) => {
+    world.inventory = {
+      scrap: { ...packet.scrap },
+      items: [...(packet.items || [])]
+    };
+    bus.emit('inv:updated', world.inventory);
+  });
+  bus.on('net:S2C_EQUIPMENT_SYNC', (packet) => {
+    world.equipment = {
+      weaponId: packet.weaponId || 'plasma_rifle',
+      armorIds: [...(packet.armorIds || [])],
+      mods: [...(packet.mods || [])]
+    };
+    world.localPlayer.weaponId = world.equipment.weaponId;
+    world.localPlayer.armorIds = [...world.equipment.armorIds];
+    world.localPlayer.mods = [...world.equipment.mods];
+    bus.emit('equip:updated', world.equipment);
+  });
+  bus.on('net:S2C_ITEM_USED', ({ itemId, healed, apGained }) => {
+    hud.appendLog(`Использовано: ${itemId}${healed ? ` (+${healed} HP)` : ''}${apGained ? ` (+${apGained} AP)` : ''}`);
+  });
+  bus.on('net:S2C_KILL_REWARD', ({ enemyId, reward }) => {
+    const parts = Object.entries(reward?.scrap || {}).map(([res, n]) => `${res} x${n}`);
+    if (reward?.itemId) parts.push(getItem(reward.itemId)?.name || reward.itemId);
+    hud.appendLog(`Убит ${enemyId}: награда ${parts.join(', ')}`);
+  });
+  const weaponEl = document.getElementById('hud-weapon');
+  const syncHudWeapon = (weaponId) => {
+    if (weaponEl) weaponEl.textContent = (getItem(weaponId)?.name || weaponId || '—').toUpperCase();
+  };
+  bus.on('equip:updated', (eq) => syncHudWeapon(eq.weaponId));
+  syncHudWeapon(world.localPlayer.weaponId);
   bus.on('net:S2C_WORLD_SNAPSHOT', (snap) => {
-    const me = snap.players.find(p => p.anonId === identity.anonId);
-    if (me) reconciliation.reconcile(world.localPlayer, me);
+    const me = (snap.players || []).find((p) => p.anonId === identity.anonId);
+    if (me) {
+      reconciliation.reconcile(world.localPlayer, me);
+      combat.shieldOn = world.localPlayer.shieldActive;
+      // Экипировка и профиль из авторитетного состояния сервера.
+      if (me.weaponId && me.weaponId !== world.equipment.weaponId) {
+        world.equipment.weaponId = me.weaponId;
+      }
+      world.localPlayer.weaponId = me.weaponId || world.localPlayer.weaponId;
+      world.localPlayer.armorIds = Array.isArray(me.armorIds) ? me.armorIds : world.localPlayer.armorIds;
+      world.localPlayer.mods = Array.isArray(me.mods) ? me.mods : world.localPlayer.mods;
+      world.equipment.armorIds = [...world.localPlayer.armorIds];
+      world.equipment.mods = [...world.localPlayer.mods];
+      if (me.profile) {
+        world.profile = me.profile;
+        world.localPlayer.profile = me.profile;
+      }
+    }
+    for (const ev of snap.combatEvents || []) {
+      bus.emit('net:S2C_COMBAT_EVENT', ev);
+    }
+    world.remotePlayers = (snap.players || []).filter((p) => p.anonId !== identity.anonId);
+    for (const serverEnemy of snap.enemies || []) {
+      const local = world.enemies.find((e) => e.id === serverEnemy.id);
+      if (local) {
+        local.hp = serverEnemy.hp;
+        local.x = serverEnemy.x;
+        local.y = serverEnemy.y;
+        local.z = serverEnemy.z;
+      }
+    }
+    for (const serverLoot of snap.lootNodes || []) {
+      const local = world.lootNodes.find((n) => n.id === serverLoot.id);
+      if (local) local.collected = Boolean(serverLoot.collected);
+    }
+    if (Array.isArray(snap.campObjects)) world.campObjects = snap.campObjects;
   });
   bus.on('net:S2C_BLOCK_MINED', ({ block }) => ledger.addConfirmedBlock(block));
 
-  const renderer = new SceneRenderer(new WebGLContext(canvas), new ShaderProgram(canvas.getContext('webgl'), VS_SRC, FS_SRC), new CameraThirdPerson());
+  hud.appendLog(`Добро пожаловать, ${identity.anonId}`);
+
+  // Подсказка управления гаснет, когда игрок прошёл 15 м и выстрелил хоть раз.
+  const tutorialEl = document.getElementById('tutorial-hint');
+  let tutorialDone = false;
+  let tutorialFired = false;
+  let tutorialDist = 0;
+  let tutorialLastPos = null;
+  bus.on('input:fire', () => { tutorialFired = true; });
+  const scopeEl = document.getElementById('scope-overlay');
+  let scopeShown = false;
 
   new GameLoop(
-    (dt) => { movement.update(dt); combat.update(dt); loot.update(); proximity.update(); hud.updateStats(world.localPlayer); },
+    (dt) => {
+      movement.update(dt);
+      combat.update(dt);
+      loot.update();
+      proximity.update();
+      compass.update();
+      // Снайперская сетка поверх экрана — только с оптикой и в прицеливании.
+      const wantScope = input.aiming && getItem(world.localPlayer.weaponId)?.scope;
+      if (wantScope !== scopeShown) {
+        scopeShown = Boolean(wantScope);
+        if (scopeEl) scopeEl.hidden = !scopeShown;
+      }
+      if (!tutorialDone && tutorialEl) {
+        const lpNow = world.localPlayer;
+        if (tutorialLastPos) {
+          tutorialDist += Math.hypot(lpNow.x - tutorialLastPos.x, lpNow.z - tutorialLastPos.z);
+        }
+        tutorialLastPos = { x: lpNow.x, z: lpNow.z };
+        if (tutorialFired && tutorialDist > 15) {
+          tutorialDone = true;
+          tutorialEl.classList.add('gone');
+          setTimeout(() => tutorialEl.remove(), 1000);
+        }
+      }
+      hud.updateStats(world.localPlayer);
+      // Полоса цели: ближайший раненый враг (раньше показывался только enemies[0]).
+      const lpNow = world.localPlayer;
+      let bossTarget = null;
+      let bossDist = 30;
+      for (const en of world.enemies) {
+        if (en.hp <= 0 || en.hp >= en.maxHp) continue;
+        const d = Math.hypot(en.x - lpNow.x, en.z - lpNow.z);
+        if (d < bossDist) { bossDist = d; bossTarget = en; }
+      }
+      hud.updateBoss(bossTarget);
+    },
     (t) => {
-  renderer.render(world, input, t);
-  vatsView.update(canvas);
-  }.start();
+      renderer.render(world, input, t);
+      vatsView.update(canvas);
+    }
+  ).start();
+}
 
-
-bootstrap();
+bootstrap().catch(showFatal);

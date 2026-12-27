@@ -1,0 +1,92 @@
+/* HUD-дополнения играбельного билда: компас, задачи, подсказка управления, вспышка урона */
+
+#compass-wrap {
+  position: fixed;
+  bottom: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  pointer-events: none;
+}
+
+#compass {
+  width: min(520px, 88vw);
+  height: 30px;
+  display: block;
+}
+
+#objective {
+  position: fixed;
+  top: 118px;
+  right: 12px;
+  z-index: 30;
+  max-width: 300px;
+  padding: 10px 14px;
+  pointer-events: none;
+}
+
+#objective .objective-title {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--accent-amber, #ffb84d);
+  margin-bottom: 4px;
+}
+
+#objective-text {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--accent-green, #46ff82);
+}
+
+#objective-step {
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  opacity: 0.75;
+}
+
+#tutorial-hint {
+  position: fixed;
+  left: 12px;
+  bottom: 150px;
+  z-index: 30;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+
+#tutorial-hint.gone {
+  opacity: 0;
+}
+
+/* Снайперская сетка прицела (ПКМ с оптикой): круглое окно + перекрестие, всё градиентами CSS */
+#scope-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 32;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(50% - 1px), rgba(10, 10, 8, 0.85) calc(50% - 1px), rgba(10, 10, 8, 0.85) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(to bottom, transparent calc(50% - 1px), rgba(10, 10, 8, 0.85) calc(50% - 1px), rgba(10, 10, 8, 0.85) calc(50% + 1px), transparent calc(50% + 1px)),
+    radial-gradient(circle at center, transparent 33vmin, rgba(4, 5, 3, 0.97) 34vmin);
+}
+
+#scope-overlay[hidden] {
+  display: none;
+}
+
+#damage-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(200, 30, 20, 0.55) 100%);
+  transition: opacity 0.15s ease;
+}
+
+#damage-flash.show {
+  opacity: 1;
+}

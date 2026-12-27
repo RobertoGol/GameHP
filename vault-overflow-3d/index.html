@@ -14,11 +14,15 @@
   <link rel="stylesheet" href="./styles/qna-feed.css">
   <link rel="stylesheet" href="./styles/chain-explorer.css">
   <link rel="stylesheet" href="./styles/vats-overlay.css">
+  <link rel="stylesheet" href="./styles/pipboy-items.css">
+  <link rel="stylesheet" href="./styles/camp-hud.css">
+  <link rel="stylesheet" href="./styles/hud-extras.css">
 
 </head>
 <body class="theme-fallout">
 
   <canvas id="gl-canvas"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
   <div id="vats-overlay" class="vats-layer" aria-hidden="true"></div>
 
   <header class="hud-top">
@@ -38,19 +42,59 @@
       <div class="hud-row hud-stats-footer">
         <span>KARMA: <b id="hud-karma" class="hud-mono">0</b></span>
         <span>BLOCKS: <b id="hud-blocks" class="hud-mono">1</b></span>
+        <span>ОРУЖИЕ: <b id="hud-weapon" class="hud-mono accent-amber">PLASMA RIFLE</b></span>
       </div>
     </section>
 
     <section id="hud-boss-box" class="hud-boss-box vault-panel" hidden>
-      <div class="boss-subtitle">❖ SECTOR GUARDIAN ❖</div>
+      <div class="boss-subtitle">❖ ЦЕЛЬ ❖</div>
       <div id="hud-boss-name" class="boss-title">SENTRY BOT MK.IV</div>
       <div class="bar-track"><div id="hud-boss-bar" class="bar-fill-danger"></div></div>
     </section>
+
+    <section id="objective" class="vault-panel">
+      <div class="objective-title">ЗАДАЧА ЖИТЕЛЯ</div>
+      <div id="objective-text">Осмотритесь…</div>
+      <div id="objective-step">ЭТАП 1 / 6</div>
+    </section>
   </header>
+
+  <div id="tutorial-hint" class="vault-panel">
+    <b class="accent-amber">КАК ИГРАТЬ</b><br>
+    WASD — движение · ПКМ+мышь — камера · ПКМ держать — прицел/зум · ЛКМ — огонь<br>
+    E — действие · TAB — Pip-Boy · B — C.A.M.P.<br>
+    Q — V.A.T.S. · SPACE — щит · V — вид от 1/3 лица · M — звук
+  </div>
+
+  <div id="scope-overlay" hidden aria-hidden="true"></div>
+  <div id="compass-wrap"><canvas id="compass" width="520" height="30"></canvas></div>
+  <div id="damage-flash" aria-hidden="true"></div>
 
   <div id="crosshair" class="crosshair">+</div>
   <div id="interact-prompt" class="interact-prompt vault-panel" hidden>
     [E] ВЗАИМОДЕЙСТВОВАТЬ
+  </div>
+
+  <div id="camp-hud" class="camp-hud" hidden>
+    <div class="camp-topbar">
+      <div class="camp-stat">PEOPLE <b data-camp-stat="people">0</b></div>
+      <div class="camp-stat">FOOD <b data-camp-stat="food">0</b></div>
+      <div class="camp-stat">WATER <b data-camp-stat="water">0</b></div>
+      <div class="camp-stat">POWER <b data-camp-stat="power">0</b></div>
+      <div class="camp-stat">DEFENSE <b data-camp-stat="defense">0</b></div>
+      <div class="camp-stat">BEDS <b data-camp-stat="beds">0</b></div>
+      <div class="camp-stat">HAPPINESS <b data-camp-stat="happiness">0</b></div>
+      <div class="camp-size">SIZE
+        <span class="camp-size-track"><span class="camp-size-fill" data-camp-size-fill style="display:block"></span></span>
+        <b data-camp-size-val>0/50</b>
+      </div>
+    </div>
+    <div class="camp-object-card">
+      <div class="camp-object-name" data-camp-object-name>ROBCO RELAY TERMINAL</div>
+      <div class="camp-object-res" data-camp-object-res>RESOURCES ▸ —</div>
+      <div data-camp-object-req></div>
+    </div>
+    <div class="camp-hints">[<b>B</b>] ВЫХОД</div>
   </div>
 
   <footer class="hud-bottom">
@@ -59,6 +103,7 @@
       <button type="button" data-action="shield" class="dock-btn">[SPACE] ЩИТ</button>
       <button type="button" data-action="vats" class="dock-btn">[Q] V.A.T.S.</button>
       <button type="button" data-action="camp" class="dock-btn">[B] C.A.M.P.</button>
+      <button type="button" data-action="view" class="dock-btn">[V] ВИД</button>
       <button type="button" data-action="pipboy" class="dock-btn accent-btn">[TAB] PIP-BOY</button>
     </nav>
   </footer>
@@ -75,15 +120,34 @@
     <div class="modal-header">
       <div class="pip-tabs" role="tablist">
         <button type="button" class="pip-tab active" data-tab="qna">ANON OVERFLOW</button>
+        <button type="button" class="pip-tab" data-tab="stat">STAT</button>
+        <button type="button" class="pip-tab" data-tab="map">MAP</button>
         <button type="button" class="pip-tab" data-tab="chain">PROOF-OF-CODE LEDGER</button>
-        <button type="button" class="pip-tab" data-tab="inv">SCRAP &amp; MODULES</button>
+        <button type="button" class="pip-tab" data-tab="inv">ITEMS</button>
       </div>
       <button type="button" data-close="pipboy-modal" class="close-btn">[ESC]</button>
     </div>
+    <div class="hazard-stripes" aria-hidden="true"></div>
 
     <div id="tab-qna" class="pip-view"></div>
+    <div id="tab-stat" class="pip-view" hidden></div>
+    <div id="tab-map" class="pip-view" hidden></div>
     <div id="tab-chain" class="pip-view" hidden></div>
     <div id="tab-inv" class="pip-view" hidden></div>
+  </dialog>
+
+  <dialog id="npc-dialog" class="modal-shell vault-panel">
+    <div class="modal-header">
+      <h2 id="npc-title">NPC</h2>
+      <button type="button" data-close="npc-dialog" class="close-btn">[ESC]</button>
+    </div>
+    <div class="modal-body-grid npc-dialog-body">
+      <p id="npc-body" class="npc-line"></p>
+      <div class="npc-dialog-actions">
+        <button type="button" id="npc-next-btn" class="dock-btn">ДАЛЬШЕ ▸</button>
+        <button type="button" id="npc-gift-btn" class="craft-execute-btn">ЗАБРАТЬ ПОДАРОК (СТИМПАК)</button>
+      </div>
+    </div>
   </dialog>
 
   <script type="module" src="./src/main.js"></script>

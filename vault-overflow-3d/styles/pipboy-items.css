@@ -1,0 +1,271 @@
+/* Pip-Boy ITEMS / STAT, редактор персонажа и диалог NPC (Fallout 76-ориентир, кодом) */
+
+.item-col {
+  overflow-y: auto;
+  max-height: 100%;
+  padding-right: 4px;
+}
+
+.item-section {
+  margin-top: 14px;
+}
+
+.item-section-title {
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  border-bottom: 1px solid var(--border-dim, #2c5f3a);
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+}
+
+.item-row:hover {
+  background: rgba(70, 255, 130, 0.08);
+}
+
+.item-row.selected {
+  border-color: var(--accent-green, #46ff82);
+  background: rgba(70, 255, 130, 0.12);
+}
+
+.item-row-name {
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.item-row.selected .item-row-name {
+  text-decoration: underline;
+}
+
+.item-action-btn {
+  background: transparent;
+  border: 1px solid var(--border-active, #46ff82);
+  color: var(--accent-green, #46ff82);
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.item-action-btn:hover {
+  background: var(--accent-green, #46ff82);
+  color: var(--bg-void, #04140a);
+}
+
+.item-state {
+  font-size: 11px;
+  font-weight: bold;
+  color: var(--bg-void, #04140a);
+  background: var(--accent-green, #46ff82);
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.item-equipped-summary {
+  margin-top: 14px;
+  border-top: 1px solid var(--border-dim, #2c5f3a);
+  padding-top: 8px;
+}
+
+.item-inspect {
+  border: 1px solid var(--border-active, #46ff82);
+  padding: 14px;
+  min-height: 200px;
+}
+
+.item-inspect-name {
+  font-size: 22px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+
+.item-stat-title {
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  margin: 12px 0 4px;
+  border-bottom: 1px solid var(--border-dim, #2c5f3a);
+  padding-bottom: 3px;
+}
+
+.item-stat-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 3px 0;
+}
+
+.item-inspect-desc {
+  margin-top: 12px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.item-inspect-actions {
+  margin-top: 14px;
+}
+
+/* Редактор персонажа (STAT) */
+
+.stat-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  max-height: 100%;
+  padding-right: 4px;
+}
+
+.stat-label {
+  display: block;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.stat-input {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border-active, #46ff82);
+  color: var(--accent-green, #46ff82);
+  font-size: 16px;
+  padding: 8px 10px;
+  width: min(360px, 90%);
+  text-transform: uppercase;
+}
+
+.special-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.special-card {
+  border: 1px solid var(--border-dim, #2c5f3a);
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.special-letter {
+  font-size: 26px;
+  font-weight: bold;
+}
+
+.special-label {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  margin: 2px 0 8px;
+  min-height: 24px;
+}
+
+.special-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.special-btn {
+  width: 30px;
+  height: 28px;
+  background: transparent;
+  border: 1px solid var(--border-active, #46ff82);
+  color: var(--accent-green, #46ff82);
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.special-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.special-btn:not(:disabled):hover {
+  background: var(--accent-green, #46ff82);
+  color: var(--bg-void, #04140a);
+}
+
+.special-value {
+  font-size: 18px;
+}
+
+.special-bar {
+  height: 6px;
+  border: 1px solid var(--border-dim, #2c5f3a);
+  margin-top: 8px;
+}
+
+.special-bar-fill {
+  height: 100%;
+  background: var(--accent-amber, #ffb84d);
+}
+
+.suit-swatches {
+  display: flex;
+  gap: 10px;
+}
+
+.suit-swatch {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--border-dim, #2c5f3a);
+  background: var(--swatch, #888);
+  cursor: pointer;
+  padding: 0;
+}
+
+.suit-swatch.active {
+  border-color: var(--accent-amber, #ffb84d);
+  box-shadow: 0 0 0 2px var(--bg-void, #04140a), 0 0 0 4px var(--accent-amber, #ffb84d);
+}
+
+.stat-accessories {
+  display: flex;
+  gap: 24px;
+  font-size: 14px;
+}
+
+.stat-accessories input {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+
+.stat-hint {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+/* Диалог NPC */
+
+.npc-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.npc-line {
+  font-size: 17px;
+  line-height: 1.5;
+  min-height: 56px;
+}
+
+.npc-dialog-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}

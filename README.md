@@ -98,7 +98,6 @@ vault-overflow-3d/
 │   ├── AuthoritativeWorld.js       # Серверная симуляция 3D-мира, хитбоксов и урона
 │   ├── InventoryService.js         # Авторитетный инвентарь игрока (хлам, компоненты, чертежи)
 │   ├── CraftingValidator.js        # Проверка ресурсов и дистанции до верстака при крафте
-│   ├── CampPersistence.js          # Сохранение построенных игроком верстаков и объектов
 │   ├── SignatureVerifier.js        # Проверка ECDSA-подписей анонимных постов и голосов
 │   ├── VoteGuard.js                # Защита от накрутки голосов [AnonID + PostID]
 │   └── MasterLedger.js             # Эталонный блокчейн-реестр на стороне сервера
@@ -155,7 +154,8 @@ vault-overflow-3d/
 │   └── QnAStore.js             # Управление лентой постов, фильтрация и голоса
 │
 └── ui/                         # Тонкие View-компоненты (подписаны на EventBus)
-├── HudView.js              # Рендер полосок HP/AP, ID игрока и счётчика блоков
+├── HudView.js              # Рендер полосок HP/AP, ID игрока, босса и счётчика блоков
+├── InventoryView.js        # Вкладка Scrap & Modules в Pip-Boy
 ├── PipBoyModal.js          # Открытие/закрытие терминала и переключение вкладок
 ├── WorkbenchView.js        # Окно крафта и разбора хлама на компоненты (Scrap)
 ├── VatsOverlayView.js      # Отрисовка рамок V.A.T.S. с процентами попадания
@@ -190,8 +190,8 @@ json { "index": 42, "timestamp": "2026-12-26T05:15:00.000Z", "prevHash": "00a8f9
 
 1. Клонируйте репозиторий
 
-git clone github.com
-cd vault-overflow-3d
+git clone https://github.com/RobertoGol/GameHP.git
+cd GameHP/vault-overflow-3d
 
 2. Установите минимальные зависимости (только ws для WebSocket-сервера)
 
@@ -205,7 +205,15 @@ node server/server.js
 
 npx serve . -p 3000
 ```
-После запуска откройте в браузере http://localhost:3000.
+После запуска откройте в браузере http://localhost:3000. Клиент сам попробует `ws://<хост>/ws` (nginx в Docker), а при неудаче — прямой `ws://<хост>:8080` (локальная разработка). Личность `Anon_0x...` сохраняется в IndexedDB браузера и переживает перезагрузку.
+
+**Или всё в Docker (один шаг из папки `vault-overflow-3d/`):**
+
+```bash
+docker compose up --build
+```
+
+Клиент будет доступен на http://localhost:3000, WebSocket проксируется nginx на игровой сервер.
 
 🎮 Управление
 
@@ -226,7 +234,7 @@ Esc	Закрыть активное окно интерфейса
 
 ## 📡 Спецификация сетевого протокола (WebSocket API)
 
-Обмен данными между тонким клиентом (`src/network/SocketClient.js`) и авторитетным сервером (`server/server.js`) идёт в бинарном или компактном JSON-формате с жёсткой валидацией схемы в `InputSanitizer.js`.
+Обмен данными между тонким клиентом (`src/network/SocketClient.js`) и авторитетным сервером (`server/server.js`) идёт в компактном JSON-формате с жёсткой валидацией схемы в `InputSanitizer.js`.
 
 ### Пакеты Клиент → Сервер (`C2S`)
 
@@ -234,11 +242,12 @@ Esc	Закрыть активное окно интерфейса
 | :--- | :--- | :--- | :--- |
 | `C2S_AUTH_HANDSHAKE` | `{ pubKeyJwk, signature }` | При входе | Верификация владения приватным ключом `Anon_0x...` |
 | `C2S_INPUT_TICK` | `{ seq, dt, keys, yaw, pitch }` | 60 Hz | Проверка `dt <= 0.05s`, нормализация вектора движения |
-| `C2S_ACTION_FIRE` | `{ seq, aimDir, isVats, targetId }` | По клику | Проверка `FIRE_COOLDOWN`, трассировка луча `RaycastHitbox` |
+| `C2S_ACTION_FIRE` | `{ aimDir, isVats, targetId }` | По клику | Проверка `FIRE_COOLDOWN`, дальности, трассировка луча `RaycastHitbox`; для V.A.T.S. — ролл шанса `VatsMath` на сервере |
 | `C2S_ACTION_SHIELD` | `{ seq, active }` | По нажатию | Проверка `energy >= SHIELD_MIN_COST` |
 | `C2S_CRAFT_REQUEST` | `{ recipeId, workbenchId }` | По клику | Проверка дистанции `dist <= 3.0m` до верстака и наличия хлама |
-| `C2S_CAMP_PLACE` | `{ itemId, gridX, gridZ, rot }` | По клику | Проверка коллизий сетки C.A.M.P. и лимита бюджета |
-| `C2S_TX_SUBMIT` | `{ txPayload, nonce, signature }` | По отправке | Проверка ECDSA-подписи, PoW-сложности и лимита голосов |
+| `C2S_CAMP_PLACE` | `{ itemId, gridX, gridZ, rot }` | По клику | Проверка границ мира, дублей сетки и лимита объектов на игрока (10) |
+| `C2S_TX_SUBMIT` | `{ txPayload, nonce, signature, timestamp }` | По отправке | Проверка ECDSA-подписи, PoW под клиентским `timestamp` и лимита голосов |
+| `C2S_LOOT_PICKUP` | `{ nodeId }` | При подборе хлама | Дистанция до узла лута и флаг `collected` на сервере |
 
 ### Пакеты Сервер → Клиент (`S2C`)
 

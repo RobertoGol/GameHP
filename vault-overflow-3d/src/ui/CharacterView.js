@@ -1,0 +1,139 @@
+import { PostModel } from '../qna/PostModel.js';
+
+// Редактор персонажа во вкладке STAT: имя, S.P.E.C.I.A.L. (карточки-степперы),
+// цвет комбинезона и аксессуары. Сохранение — событием 'profile:save' в main.js.
+
+const SPECIAL = [
+  ['strength', 'СИЛА', 'S'],
+  ['perception', 'ВОСПРИЯТИЕ', 'P'],
+  ['endurance', 'ВЫНОСЛИВОСТЬ', 'E'],
+  ['charisma', 'ХАРИЗМА', 'C'],
+  ['intelligence', 'ИНТЕЛЛЕКТ', 'I'],
+  ['agility', 'ЛОВКОСТЬ', 'A'],
+  ['luck', 'УДАЧА', 'L']
+];
+
+const SUIT_PRESETS = [
+  ['Синий Убежища 76', [0.12, 0.35, 0.75]],
+  ['Жёлтый «реактор»', [0.85, 0.65, 0.12]],
+  ['Зелёный разведчика', [0.25, 0.4, 0.2]],
+  ['Красный тревожный', [0.65, 0.18, 0.14]],
+  ['Серый инженера', [0.45, 0.47, 0.48]]
+];
+
+const SPECIAL_BUDGET = 35;
+
+export class CharacterView {
+  constructor(worldState, eventBus) {
+    this.world = worldState;
+    this.bus = eventBus;
+    this.container = document.getElementById('tab-stat');
+    this.draft = this.#defaultDraft();
+
+    this.bus.on('pipboy:tab', (tab) => {
+      if (tab === 'stat') {
+        this.draft = this.#draftFromProfile();
+        this.render();
+      }
+    });
+    this.bus.on('net:S2C_EQUIPMENT_SYNC', () => this.render());
+  }
+
+  #defaultDraft() {
+    return {
+      name: 'ЖИТЕЛЬ',
+      special: { strength: 4, perception: 5, endurance: 5, charisma: 5, intelligence: 5, agility: 5, luck: 5 },
+      suitColor: [0.12, 0.35, 0.75],
+      accessories: { backpack: true, hat: false }
+    };
+  }
+
+  #draftFromProfile() {
+    const p = this.world.profile || this.world.localPlayer.profile;
+    if (!p) return this.#defaultDraft();
+    return {
+      name: p.name || 'ЖИТЕЛЬ',
+      special: { ...this.#defaultDraft().special, ...(p.special || {}) },
+      suitColor: [...(p.suitColor || [0.12, 0.35, 0.75])],
+      accessories: { backpack: Boolean(p.accessories?.backpack), hat: Boolean(p.accessories?.hat) }
+    };
+  }
+
+  #spent() {
+    return SPECIAL.reduce((sum, [key]) => sum + (this.draft.special[key] || 0), 0);
+  }
+
+  render() {
+    if (!this.container) return;
+    const cards = SPECIAL.map(([key, label, letter]) => {
+      const value = this.draft.special[key] ?? 4;
+      return `
+        <div class="special-card" data-key="${key}">
+          <div class="special-letter">${letter}</div>
+          <div class="special-label">${label}</div>
+          <div class="special-controls">
+            <button type="button" class="special-btn" data-step="-1" data-key="${key}" ${value <= 1 ? 'disabled' : ''}>−</button>
+            <span class="special-value hud-mono">${value}</span>
+            <button type="button" class="special-btn" data-step="1" data-key="${key}" ${value >= 10 || this.#spent() >= SPECIAL_BUDGET ? 'disabled' : ''}>+</button>
+          </div>
+          <div class="special-bar"><div class="special-bar-fill" style="width:${value * 10}%"></div></div>
+        </div>`;
+    }).join('');
+
+    const swatches = SUIT_PRESETS.map(([label, color], i) => {
+      const active = this.draft.suitColor.every((c, j) => Math.abs(c - color[j]) < 0.01);
+      const rgb = color.map((c) => Math.round(c * 255)).join(',');
+      return `<button type="button" class="suit-swatch ${active ? 'active' : ''}" data-swatch="${i}" title="${label}" style="--swatch:rgb(${rgb})"></button>`;
+    }).join('');
+
+    this.container.innerHTML = `
+      <div class="stat-editor">
+        <div class="stat-section">
+          <label class="stat-label" for="char-name">ПОЗЫВНОЙ ЖИТЕЛЯ</label>
+          <input id="char-name" class="stat-input" maxlength="24" value="${PostModel.sanitize(this.draft.name)}" autocomplete="off">
+        </div>
+        <div class="stat-section">
+          <div class="stat-label">S.P.E.C.I.A.L. <span class="hud-mono accent-amber">${this.#spent()}/${SPECIAL_BUDGET}</span></div>
+          <div class="special-grid">${cards}</div>
+        </div>
+        <div class="stat-section">
+          <label class="stat-label">ЦВЕТ КОМБИНЕЗОНА</label>
+          <div class="suit-swatches">${swatches}</div>
+        </div>
+        <div class="stat-section stat-accessories">
+          <label><input type="checkbox" id="acc-backpack" ${this.draft.accessories.backpack ? 'checked' : ''}> Рюкзак</label>
+          <label><input type="checkbox" id="acc-hat" ${this.draft.accessories.hat ? 'checked' : ''}> Шляпа</label>
+        </div>
+        <button type="button" id="btn-save-profile" class="craft-execute-btn">СОХРАНИТЬ ПРОФИЛЬ</button>
+        <p class="stat-hint">Профиль применяется сразу и рассылается другим игрокам: имя, цвет комбинезона, рюкзак и шляпа видны в мире.</p>
+      </div>
+    `;
+
+    this.container.querySelectorAll('.special-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.key;
+        const step = Number(btn.dataset.step);
+        const next = Math.max(1, Math.min(10, (this.draft.special[key] || 4) + step));
+        if (step > 0 && this.#spent() >= SPECIAL_BUDGET) return;
+        this.draft.special[key] = next;
+        this.render();
+      });
+    });
+    this.container.querySelectorAll('[data-swatch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.draft.suitColor = [...SUIT_PRESETS[Number(btn.dataset.swatch)][1]];
+        this.render();
+      });
+    });
+
+    const nameInput = this.container.querySelector('#char-name');
+    nameInput?.addEventListener('input', () => { this.draft.name = nameInput.value; });
+    this.container.querySelector('#acc-backpack')?.addEventListener('change', (e) => { this.draft.accessories.backpack = e.target.checked; });
+    this.container.querySelector('#acc-hat')?.addEventListener('change', (e) => { this.draft.accessories.hat = e.target.checked; });
+
+    this.container.querySelector('#btn-save-profile')?.addEventListener('click', () => {
+      this.draft.name = (this.draft.name || '').trim().slice(0, 24) || 'ЖИТЕЛЬ';
+      this.bus.emit('profile:save', JSON.parse(JSON.stringify(this.draft)));
+    });
+  }
+}

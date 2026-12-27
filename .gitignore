@@ -1,0 +1,7 @@
+node_modules/
+npm-debug.log
+.DS_Store
+*.local
+
+# Рантайм-данные игроков (серверное сохранение прогресса)
+vault-overflow-3d/server/data/

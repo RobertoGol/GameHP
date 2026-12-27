@@ -1,0 +1,135 @@
+/* Оверлей режима C.A.M.P. в духе старого интерфейса Fallout 76 (код, без ассетов):
+   оливково-жёлтый текст по тёмным полупрозрачным панелям. */
+
+.camp-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  color: #d9e34d;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.camp-hud[hidden] {
+  display: none;
+}
+
+.camp-topbar {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: rgba(12, 14, 6, 0.72);
+  border-bottom: 1px solid rgba(217, 227, 77, 0.45);
+  padding: 6px 10px;
+  max-width: 96vw;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.camp-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px;
+  border-right: 1px solid rgba(217, 227, 77, 0.25);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.camp-stat:last-of-type {
+  border-right: none;
+}
+
+.camp-stat b {
+  font-size: 15px;
+  color: #eef5a8;
+  min-width: 18px;
+  text-align: right;
+}
+
+.camp-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 2px 14px;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.camp-size-track {
+  width: 130px;
+  height: 8px;
+  border: 1px solid rgba(217, 227, 77, 0.6);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.camp-size-fill {
+  height: 100%;
+  width: 0;
+  background: #d9e34d;
+  transition: width 0.25s ease;
+}
+
+.camp-object-card {
+  position: absolute;
+  bottom: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 300px;
+  max-width: 92vw;
+  background: rgba(12, 14, 6, 0.72);
+  border: 1px solid rgba(217, 227, 77, 0.45);
+  padding: 12px 18px 14px;
+  text-align: center;
+}
+
+.camp-object-name {
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #eef5a8;
+  text-transform: uppercase;
+}
+
+.camp-object-res {
+  margin-top: 6px;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.camp-req-title {
+  margin-top: 10px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  border-top: 1px solid rgba(217, 227, 77, 0.3);
+  padding-top: 8px;
+}
+
+.camp-req-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 2px 4px;
+}
+
+.camp-req-row.missing {
+  color: #e07a4d;
+}
+
+.camp-hints {
+  position: absolute;
+  bottom: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  letter-spacing: 1px;
+  text-shadow: 0 1px 3px #000;
+}
+
+.camp-hints b {
+  color: #eef5a8;
+}
