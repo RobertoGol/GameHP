@@ -21,9 +21,9 @@ export class CombatSystem {
     this.lastShotAt = 0;
     this.shieldOn = false;
 
-    bus.on('input:fire', (p) => this.fire(p || {}));
-    bus.on('input:shield', (p) => this.setShield(Boolean(p?.active)));
-    bus.on('net:S2C_COMBAT_EVENT', (e) => this.#onCombatEvent(e));
+    this.bus.on('input:fire', (p) => this.fire(p || {}));
+    this.bus.on('input:shield', (p) => this.setShield(Boolean(p?.active)));
+    this.bus.on('net:S2C_COMBAT_EVENT', (e) => this.#onCombatEvent(e));
   }
 
   fire(payload) {
