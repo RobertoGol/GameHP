@@ -16,7 +16,7 @@ export class InventoryService {
       } else {
         this.inventories.set(anonId, {
           scrap: { copper: 6, steel: 8, circuits: 4, nuclear: 2, rubber: 6, glass: 4, leather: 5 },
-          items: ['vault_suit_76', 'pipboy_mk1', 'plasma_rifle', 'stimpak', 'foundation', 'wall_panel']
+          items: ['vault_suit_76', 'pipboy_mk1', 'plasma_rifle', 'stimpak', 'purified_water', 'canned_food', 'foundation', 'wall_panel']
         });
         this._persist(anonId);
       }

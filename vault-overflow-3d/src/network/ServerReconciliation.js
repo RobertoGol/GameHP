@@ -12,6 +12,8 @@ export class ServerReconciliation {
     localPlayer.z = serverPlayerState.z;
     localPlayer.hp = serverPlayerState.hp;
     localPlayer.ap = serverPlayerState.ap;
+    if (typeof serverPlayerState.food === 'number') localPlayer.food = serverPlayerState.food;
+    if (typeof serverPlayerState.water === 'number') localPlayer.water = serverPlayerState.water;
     if (typeof serverPlayerState.yaw === 'number') localPlayer.yaw = serverPlayerState.yaw;
     localPlayer.shieldActive = Boolean(serverPlayerState.shieldActive);
 

@@ -99,6 +99,7 @@ export class AuthoritativeWorld {
         x: 0, y: 0, z: 8,
         yaw: 0,
         hp: 100, ap: 100,
+        food: 100, water: 100,
         lastSeq: 0,
         lastFireTime: 0,
         shieldActive: false,
@@ -180,7 +181,9 @@ export class AuthoritativeWorld {
     const healed = Math.min(item.heal || 0, Math.max(0, 100 - p.hp));
     p.hp = Math.min(100, p.hp + (item.heal || 0));
     p.ap = Math.min(100, p.ap + (item.ap || 0));
-    return { itemId, healed, apGained: item.ap || 0 };
+    p.food = Math.min(100, (p.food ?? 100) + (item.food || 0));
+    p.water = Math.min(100, (p.water ?? 100) + (item.water || 0));
+    return { itemId, healed, apGained: item.ap || 0, foodGained: item.food || 0, waterGained: item.water || 0 };
   }
 
   claimNpcGift(anonId, npcId) {
@@ -305,6 +308,8 @@ export class AuthoritativeWorld {
     if (down) {
       target.hp = 100;
       target.ap = 100;
+      target.food = 100;
+      target.water = 100;
       target.x = 0;
       target.z = 8;
       target.shieldActive = false;
@@ -449,8 +454,16 @@ export class AuthoritativeWorld {
       p._sprinting = false;
       p._sprintTime = 0;
       // Медленная регенерация HP вне боя — играбельно без вечной беготни за стимпаками.
-      if (p.hp > 0 && p.hp < 100 && now - (p.lastDamageAt || 0) > 5000) {
+      if (p.hp > 0 && p.hp < 100 && now - (p.lastDamageAt || 0) > 5000 && (p.water ?? 100) > 0 && (p.food ?? 100) > 0) {
         p.hp = Math.min(100, p.hp + 2 * dt);
+      }
+      // Выживание как в FO76: еда и вода убывают со временем; обезвоживание
+      // и голод медленно отнимают здоровье (реген выше при этом отключён).
+      if (p.hp > 0) {
+        p.food = Math.max(0, (p.food ?? 100) - 0.05 * dt);
+        p.water = Math.max(0, (p.water ?? 100) - 0.08 * dt);
+        if (p.water <= 0) p.hp = Math.max(1, p.hp - 0.5 * dt);
+        else if (p.food <= 0) p.hp = Math.max(1, p.hp - 0.25 * dt);
       }
     }
 

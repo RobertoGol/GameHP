@@ -130,6 +130,8 @@ export class InventoryView {
     } else if (item.category === 'consumable') {
       if (item.heal) row('ЗДОРОВЬЕ', `+${item.heal} HP`);
       if (item.ap) row('ЭНЕРГИЯ', `+${item.ap} AP`);
+      if (item.food) row('СЫТОСТЬ', `+${item.food}`);
+      if (item.water) row('ВОДА', `+${item.water}`);
       row('ВЕС', item.weight);
       row('ЦЕНА', item.value);
     } else {

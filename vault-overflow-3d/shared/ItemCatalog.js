@@ -22,6 +22,7 @@ const armor = (id, name, slot, rating, color, extra = {}) => ({
 const consumable = (id, name, extra = {}) => ({
   id, name, category: 'consumable',
   heal: extra.heal || 0, ap: extra.ap || 0,
+  food: extra.food || 0, water: extra.water || 0,
   color: extra.color || [0.8, 0.3, 0.25],
   weight: extra.weight ?? 0.5, value: extra.value ?? 25,
   rarity: extra.rarity || 'common',
@@ -76,8 +77,8 @@ export const ItemCatalog = Object.freeze({
   // --- Расходники ---
   stimpak: consumable('stimpak', 'Stimpak', { heal: 42, description: 'Восстанавливает 42 HP.' }),
   diluted_stimpak: consumable('diluted_stimpak', 'Diluted Stimpak', { heal: 20, color: [0.8, 0.5, 0.35], description: 'Слабый стимулятор: +20 HP.' }),
-  nuka_cola: consumable('nuka_cola', 'Nuka-Cola', { ap: 35, color: [0.75, 0.25, 0.15], value: 40, description: 'Газировка с секретом: +35 AP.' }),
-  cooked_meat: consumable('cooked_meat', 'Cooked Meat', { heal: 18, color: [0.55, 0.32, 0.2], description: 'Горячая еда: +18 HP.' }),
+  nuka_cola: consumable('nuka_cola', 'Nuka-Cola', { ap: 35, water: 12, color: [0.75, 0.25, 0.15], value: 40, description: 'Газировка с секретом: +35 AP.' }),
+  cooked_meat: consumable('cooked_meat', 'Cooked Meat', { heal: 18, food: 25, color: [0.55, 0.32, 0.2], description: 'Горячая еда: +18 HP.' }),
   radaway: consumable('radaway', 'Radaway', { ap: 10, color: [0.85, 0.8, 0.4], description: 'Выводит радиацию и проясняет голову: +10 AP.' }),
   fusion_core: consumable('fusion_core', 'Fusion Core', { ap: 50, color: [0.35, 0.85, 1], value: 300, rarity: 'rare', description: 'Ядерная батарея: +50 AP мгновенно.' }),
 
@@ -122,6 +123,8 @@ export const ItemCatalog = Object.freeze({
   quantum_cola: consumable('quantum_cola', 'Nuka-Cola Quantum', { heal: 10, ap: 60, color: [0.3, 0.6, 1], value: 150, rarity: 'epic', description: 'Светящаяся классика: +10 HP и +60 AP.' }),
   mentats: consumable('mentats', 'Mentats', { ap: 25, color: [0.85, 0.75, 0.4], description: 'Мятные таблетки: +25 AP и ясность мысли.' }),
   buffout: consumable('buffout', 'Buffout', { heal: 10, ap: 20, color: [0.7, 0.5, 0.3], description: 'Стимулятор: +10 HP и +20 AP.' }),
+  purified_water: consumable('purified_water', 'Purified Water', { water: 35, color: [0.35, 0.65, 0.9], weight: 0.6, value: 30, description: 'Очищенная вода: +35 к жажде.' }),
+  canned_food: consumable('canned_food', 'Canned Food', { food: 40, heal: 8, color: [0.75, 0.6, 0.3], weight: 0.8, value: 35, description: 'Консервы из пустошей: +40 к сытости и +8 HP.' }),
 
   // --- Объекты C.A.M.P. (расширение) ---
   water_purifier: camp('water_purifier', 'Water Purifier', { steel: 4, glass: 3, rubber: 2 }, { color: [0.45, 0.55, 0.6], description: 'Бак очистки воды для базы.' }),

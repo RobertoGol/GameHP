@@ -8,6 +8,7 @@ export class WorldState {
       yaw: 0,
       hp: 100, maxHp: 100,
       ap: 100, maxAp: 100,
+      food: 100, water: 100,
       shieldActive: false,
       weaponId: 'plasma_rifle',
       armorIds: [],

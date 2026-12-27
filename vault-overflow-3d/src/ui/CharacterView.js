@@ -81,6 +81,8 @@ export class CharacterView {
     const armorNames = (eq.armorIds || []).map((id) => PostModel.sanitize(getItem(id)?.name || id));
     const modNames = (eq.mods || []).map((id) => PostModel.sanitize(getItem(id)?.name || id));
     const stimpaks = (this.world.inventory?.items || []).filter((id) => id === 'stimpak').length;
+    const food = Math.round(lp.food ?? 100);
+    const water = Math.round(lp.water ?? 100);
     const quick = SPECIAL.map(([key, , letter]) =>
       `<div class="stat-quick-cell"><span class="q-letter">${letter}</span>${special[key] ?? 4}</div>`).join('');
     const list = (arr) => (arr.length
@@ -96,6 +98,10 @@ export class CharacterView {
           <div class="stat-status-row"><span>ДЕЙСТВИЯ (AP)</span><b class="hud-mono">${ap}/${maxAp}</b></div>
           <div class="bar-track stat-status-bar"><div class="bar-fill-ap" style="width:${(ap / maxAp) * 100}%"></div></div>
           <div class="stat-status-row"><span>СТИМПИМ</span><b class="hud-mono">x${stimpaks}</b></div>
+        <div class="stat-status-row"><span>ЕДА</span><b class="hud-mono">${food}%</b></div>
+        <div class="bar-track stat-status-bar"><div class="bar-fill-ap" style="width:${food}%"></div></div>
+        <div class="stat-status-row"><span>ВОДА</span><b class="hud-mono">${water}%</b></div>
+        <div class="bar-track stat-status-bar"><div class="bar-fill-hp" style="width:${water}%;background:#4db2ff"></div></div>
           <div class="stat-status-row"><span>ЗАЩИТА</span><b class="hud-mono">${armorRatingFor(eq.armorIds || [])}</b></div>
         </div>
         <div class="stat-figure">

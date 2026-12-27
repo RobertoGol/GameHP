@@ -9,6 +9,8 @@ export class HudView {
       hpBar: document.getElementById('hud-hp-bar'),
       apVal: document.getElementById('hud-ap-val'),
       apBar: document.getElementById('hud-ap-bar'),
+      waterVal: document.getElementById('hud-water-val'),
+      foodVal: document.getElementById('hud-food-val'),
       blocks: document.getElementById('hud-blocks'),
       prompt: document.getElementById('interact-prompt'),
       log: document.getElementById('event-log'),
@@ -49,6 +51,8 @@ export class HudView {
     this.els.hpBar.classList.toggle('low', hpRatio < 0.3);
     this.els.apVal.textContent = `${Math.ceil(player.ap)}/${player.maxAp}`;
     this.els.apBar.style.width = `${(player.ap / player.maxAp) * 100}%`;
+    if (this.els.waterVal) this.els.waterVal.textContent = `${Math.round(player.water ?? 100)}%`;
+    if (this.els.foodVal) this.els.foodVal.textContent = `${Math.round(player.food ?? 100)}%`;
     const profileName = player.profile?.name;
     if (profileName) this.els.anonId.textContent = profileName.toUpperCase();
   }

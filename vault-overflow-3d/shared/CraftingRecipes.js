@@ -65,6 +65,14 @@ export const CraftingRecipes = Object.freeze({
     id: 'power_armor_mk7', name: 'Power Armor Mk.VII', category: 'armor',
     cost: { steel: 10, circuits: 6, nuclear: 4, rubber: 4 }, description: 'Броня 45, скорость −12% (экзоскелет)'
   },
+  purified_water: {
+    id: 'purified_water', name: 'Purified Water', category: 'gear',
+    cost: { glass: 1, rubber: 1 }, description: 'Очищенная вода: +35 к жажде'
+  },
+  canned_food: {
+    id: 'canned_food', name: 'Canned Food', category: 'gear',
+    cost: { leather: 1, steel: 1, rubber: 1 }, description: 'Консервы: +40 к сытости'
+  },
   stimpak: {
     id: 'stimpak', name: 'Stimpak', category: 'gear',
     cost: { leather: 2, glass: 1 }, description: 'Аптечка: +42 HP при использовании'
