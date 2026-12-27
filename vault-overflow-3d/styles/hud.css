@@ -1,0 +1,133 @@
+.vats-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-vats);
+  pointer-events: none;
+}
+
+.hud-top {
+  position: fixed;
+  top: var(--gap-md);
+  left: var(--gap-md);
+  right: var(--gap-md);
+  z-index: var(--z-hud);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.hud-status-box {
+  width: 260px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--accent-green);
+  font-size: 12px;
+}
+
+.hud-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.hud-bar-group {
+  margin-top: var(--gap-sm);
+}
+
+.hud-stats-footer {
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-dim);
+  font-size: 11px;
+}
+
+.hud-boss-box {
+  width: 420px;
+  padding: 10px 16px;
+  text-align: center;
+  margin: 0 auto;
+}
+
+.boss-subtitle {
+  font-size: 10px;
+  color: var(--accent-amber);
+  letter-spacing: 2px;
+}
+
+.boss-title {
+  font-size: 16px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  margin: 4px 0 6px;
+}
+
+.crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--z-hud);
+  font-size: 18px;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.interact-prompt {
+  position: fixed;
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-hud);
+  padding: 8px 18px;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+}
+
+.hud-bottom {
+  position: fixed;
+  bottom: var(--gap-md);
+  left: var(--gap-md);
+  right: var(--gap-md);
+  z-index: var(--z-hud);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.event-log {
+  width: 320px;
+  height: 110px;
+  padding: 8px 12px;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-y: auto;
+}
+
+.quick-dock {
+  display: flex;
+  gap: var(--gap-sm);
+  pointer-events: auto;
+}
+
+.dock-btn {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-dim);
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.dock-btn:hover {
+  border-color: var(--accent-green);
+  background: var(--accent-green-dim);
+}
+
+.dock-btn.accent-btn {
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+}

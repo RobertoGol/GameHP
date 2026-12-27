@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VAULT-OVERFLOW 3D // Wasteland Code Network</title>
+
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/reset.css">
+  <link rel="stylesheet" href="./styles/fallout-theme.css">
+  <link rel="stylesheet" href="./styles/hud.css">
+  <link rel="stylesheet" href="./styles/pipboy-shell.css">
+  <link rel="stylesheet" href="./styles/workbench-ui.css">
+  <link rel="stylesheet" href="./styles/qna-feed.css">
+  <link rel="stylesheet" href="./styles/chain-explorer.css">
+  <link rel="stylesheet" href="./styles/vats-overlay.css">
+
+</head>
+<body class="theme-fallout">
+
+  <canvas id="gl-canvas"></canvas>
+  <div id="vats-overlay" class="vats-layer" aria-hidden="true"></div>
+
+  <header class="hud-top">
+    <section class="hud-status-box vault-panel">
+      <div class="hud-row">
+        <span class="hud-label">DWELLER ID</span>
+        <span id="hud-anon-id" class="hud-mono accent-amber">ANON_0x0000</span>
+      </div>
+      <div class="hud-bar-group">
+        <div class="hud-row"><span>HP</span><span id="hud-hp-val" class="hud-mono">100/100</span></div>
+        <div class="bar-track"><div id="hud-hp-bar" class="bar-fill-hp"></div></div>
+      </div>
+      <div class="hud-bar-group">
+        <div class="hud-row"><span>AP / SHIELD</span><span id="hud-ap-val" class="hud-mono">100/100</span></div>
+        <div class="bar-track"><div id="hud-ap-bar" class="bar-fill-ap"></div></div>
+      </div>
+      <div class="hud-row hud-stats-footer">
+        <span>KARMA: <b id="hud-karma" class="hud-mono">0</b></span>
+        <span>BLOCKS: <b id="hud-blocks" class="hud-mono">1</b></span>
+      </div>
+    </section>
+
+    <section id="hud-boss-box" class="hud-boss-box vault-panel" hidden>
+      <div class="boss-subtitle">❖ SECTOR GUARDIAN ❖</div>
+      <div id="hud-boss-name" class="boss-title">SENTRY BOT MK.IV</div>
+      <div class="bar-track"><div id="hud-boss-bar" class="bar-fill-danger"></div></div>
+    </section>
+  </header>
+
+  <div id="crosshair" class="crosshair">+</div>
+  <div id="interact-prompt" class="interact-prompt vault-panel" hidden>
+    [E] ВЗАИМОДЕЙСТВОВАТЬ
+  </div>
+
+  <footer class="hud-bottom">
+    <div id="event-log" class="event-log vault-panel"></div>
+    <nav class="quick-dock">
+      <button type="button" data-action="shield" class="dock-btn">[SPACE] ЩИТ</button>
+      <button type="button" data-action="vats" class="dock-btn">[Q] V.A.T.S.</button>
+      <button type="button" data-action="camp" class="dock-btn">[B] C.A.M.P.</button>
+      <button type="button" data-action="pipboy" class="dock-btn accent-btn">[TAB] PIP-BOY</button>
+    </nav>
+  </footer>
+
+  <dialog id="workbench-modal" class="modal-shell vault-panel">
+    <div class="modal-header">
+      <h2 id="wb-title">WEAPONS WORKBENCH</h2>
+      <button type="button" data-close="workbench-modal" class="close-btn">[ESC]</button>
+    </div>
+    <div id="workbench-mount" class="modal-body-grid"></div>
+  </dialog>
+
+  <dialog id="pipboy-modal" class="modal-shell crt-screen">
+    <div class="modal-header">
+      <div class="pip-tabs" role="tablist">
+        <button type="button" class="pip-tab active" data-tab="qna">ANON OVERFLOW</button>
+        <button type="button" class="pip-tab" data-tab="chain">PROOF-OF-CODE LEDGER</button>
+        <button type="button" class="pip-tab" data-tab="inv">SCRAP &amp; MODULES</button>
+      </div>
+      <button type="button" data-close="pipboy-modal" class="close-btn">[ESC]</button>
+    </div>
+
+    <div id="tab-qna" class="pip-view"></div>
+    <div id="tab-chain" class="pip-view" hidden></div>
+    <div id="tab-inv" class="pip-view" hidden></div>
+  </dialog>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
