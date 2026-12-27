@@ -35,6 +35,22 @@ const LOOT_COLORS = {
 };
 const REMOTE_SUIT = [0.35, 0.32, 0.55];
 
+// Куда падает пятно фонаря: луч от лампы до земли (или до предела дальности).
+// Чистая функция — покрыта тестами, рендерер только рисует результат.
+export function lanternSpot(origin, dir, maxRange = 30) {
+  const len = Math.hypot(dir.x, dir.y, dir.z) || 1;
+  const n = { x: dir.x / len, y: dir.y / len, z: dir.z / len };
+  let t = maxRange;
+  if (n.y < -0.02) t = Math.min(maxRange, origin.y / -n.y);
+  return {
+    x: origin.x + n.x * t,
+    y: 0.06,
+    z: origin.z + n.z * t,
+    dist: t,
+    radius: Math.min(3.2, 0.9 + t * 0.07)
+  };
+}
+
 export class SceneRenderer {
   constructor(webglCtx, shaderProgram, camera) {
     this.ctx = webglCtx;
@@ -172,10 +188,45 @@ export class SceneRenderer {
         .map((p) => ({ ...p, pos: { ...p.pos, y: p.pos.y + 0.32 + bob } }))
         .forEach((p) => this.#drawPart(p));
     }
+    if (input.lantern) {
+      const yaw = input.yaw;
+      const pitch = input.pitch ?? 0.35;
+      const a = firstPerson
+        ? Math.max(-0.9, Math.min(0.9, (pitch - 0.35) * 0.9))
+        : (pitch - 0.35) * 0.12;
+      const dir = {
+        x: -Math.sin(yaw) * Math.cos(a),
+        y: -Math.sin(a) - (firstPerson ? 0 : 0.02),
+        z: -Math.cos(yaw) * Math.cos(a)
+      };
+      const fx = -Math.sin(yaw);
+      const fz = -Math.cos(yaw);
+      const rx = Math.cos(yaw);
+      const rz = -Math.sin(yaw);
+      const origin = { x: lp.x + rx * 0.42 + fx * 0.35, y: lp.y + 1.5, z: lp.z + rz * 0.42 + fz * 0.35 };
+      const spot = lanternSpot(origin, dir, 30);
+      this.#drawPart({
+        mesh: 'cylinder',
+        pos: { x: spot.x, y: spot.y, z: spot.z },
+        scale: { x: spot.radius * 2, y: 0.1, z: spot.radius * 2 },
+        color: [1.0, 0.88, 0.55],
+        type: 2
+      });
+      this.#drawPart({ mesh: 'sphere', pos: origin, scale: { x: 0.17, y: 0.17, z: 0.17 }, color: [1.0, 0.92, 0.6], type: 2 });
+    }
     for (const rp of worldState.remotePlayers || []) {
       FalloutPropFactory.getDwellerParts(rp, REMOTE_SUIT).forEach((p) => this.#drawPart(p));
       FalloutPropFactory.getArmorParts(rp).forEach((p) => this.#drawPart(p));
       FalloutPropFactory.getWeaponParts(rp).forEach((p) => this.#drawPart(p));
+      if (rp.lantern) {
+        this.#drawPart({
+          mesh: 'sphere',
+          pos: { x: rp.x - Math.sin(rp.yaw) * 0.4, y: 1.25, z: rp.z - Math.cos(rp.yaw) * 0.4 },
+          scale: { x: 0.17, y: 0.17, z: 0.17 },
+          color: [1.0, 0.92, 0.6],
+          type: 2
+        });
+      }
       if (rp.shieldActive) {
         this.#drawPart({
           mesh: 'sphere',

@@ -17,6 +17,7 @@ export class InputManager {
     this.zoomDistance = 6.8;
     this.uiBlocked = false;
     this.viewMode = 'third'; // 'third' | 'first' — переключается клавишей V
+    this.lantern = false; // фонарь (T): пятно света перед игроком, ночная читаемость
     this._dragging = false;
     this._mouseDown = false;
     this._fireTimer = null;
@@ -114,6 +115,10 @@ export class InputManager {
       case 'KeyQ': this.bus.emit('input:vats'); break;
       case 'KeyB': this.bus.emit('input:camp'); break;
       case 'KeyM': this.bus.emit('input:mute'); break;
+      case 'KeyT':
+        this.lantern = !this.lantern;
+        this.bus.emit('input:light_toggle', { active: this.lantern });
+        break;
       case 'KeyV': this.#toggleView(); break;
       case 'Space':
         e.preventDefault();

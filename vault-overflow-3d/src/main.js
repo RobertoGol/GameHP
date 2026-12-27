@@ -199,6 +199,11 @@ async function bootstrap() {
   bus.on('sfx:objective', () => sfx.objective());
   bus.on('sfx:down', () => sfx.down());
   bus.on('equip:updated', () => sfx.click());
+  bus.on('input:light_toggle', ({ active }) => {
+    net.send({ type: 'C2S_LANTERN', active });
+    hud.appendLog(active ? 'Фонарь включён (T — выключить)' : 'Фонарь выключен');
+    sfx.click();
+  });
   bus.on('input:view_toggle', ({ mode }) => {
     hud.appendLog(mode === 'first' ? 'Вид от первого лица (V — обратно)' : 'Вид от третьего лица');
     sfx.click();

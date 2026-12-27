@@ -101,6 +101,7 @@ export class AuthoritativeWorld {
         lastSeq: 0,
         lastFireTime: 0,
         shieldActive: false,
+        lantern: false,
         lastDamageAt: 0,
         weaponId: 'plasma_rifle',
         armorIds: [],
@@ -235,6 +236,13 @@ export class AuthoritativeWorld {
       event.reward = rewardFor(target.type);
     }
     return event;
+  }
+
+  setLantern(anonId, active) {
+    const p = this.players.get(anonId);
+    if (!p) return null;
+    p.lantern = Boolean(active);
+    return { attackerId: anonId, lantern: p.lantern };
   }
 
   processShield(anonId, packet) {
