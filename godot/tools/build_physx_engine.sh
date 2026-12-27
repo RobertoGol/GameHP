@@ -36,11 +36,28 @@ if ! python3 -c "import zstandard" 2>/dev/null; then
 fi
 python3 -c "import zstandard" 2>/dev/null || { echo "zstandard так и не встал — поставь вручную: sudo pacman -S python-zstandard"; exit 1; }
 
-if [ ! -d "$ENGINE/.git" ]; then
-  echo "==> Клон Godot 4.8 с модулем godot_physx (uno1982/godot, feature/physx5-module)"
+# Клон движка: depth-1 (без истории — на порядок меньше трафика) + повторы при обрыве сети.
+# Незавершённый клон определяется отсутствием SConstruct и чистится сам.
+clone_engine() {
+  if [ -f "$ENGINE/SConstruct" ] && git -C "$ENGINE" rev-parse HEAD >/dev/null 2>&1; then
+    echo "==> Движок уже склонирован: $ENGINE"
+    return 0
+  fi
   mkdir -p "$(dirname "$ENGINE")"
-  git clone --branch feature/physx5-module https://github.com/uno1982/godot.git "$ENGINE"
-fi
+  local attempt
+  for attempt in 1 2 3; do
+    echo "==> Клон Godot 4.8 с модулем godot_physx (uno1982/godot, feature/physx5-module), попытка $attempt"
+    rm -rf "$ENGINE"
+    if git clone --depth 1 --single-branch --branch feature/physx5-module https://github.com/uno1982/godot.git "$ENGINE"; then
+      return 0
+    fi
+    echo "Клон оборвался (сеть?), повторяю..."
+    sleep 3
+  done
+  echo "Клон не удался за 3 попытки — проверь сеть и запусти скрипт снова."
+  return 1
+}
+clone_engine
 cd "$ENGINE"
 
 echo "==> Сборка PhysX SDK (gpu=$GPU)"

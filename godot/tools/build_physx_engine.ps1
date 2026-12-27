@@ -22,10 +22,12 @@ foreach ($cmd in @("git", "cmake", "scons", "python")) {
 }
 python -c "import zstandard" 2>$null || python -m pip install zstandard
 
-if (-not (Test-Path (Join-Path $Engine ".git"))) {
-    Write-Host "==> Клон Godot 4.8 с модулем godot_physx (uno1982/godot, feature/physx5-module)"
+if (-not (Test-Path (Join-Path $Engine "SConstruct"))) {
+    Write-Host "==> Клон Godot 4.8 с модулем godot_physx (uno1982/godot, feature/physx5-module), depth-1"
     New-Item -ItemType Directory -Force (Split-Path $Engine) | Out-Null
-    git clone --branch feature/physx5-module https://github.com/uno1982/godot.git $Engine
+    Remove-Item -Recurse -Force $Engine -ErrorAction SilentlyContinue
+    git clone --depth 1 --single-branch --branch feature/physx5-module https://github.com/uno1982/godot.git $Engine
+    if ($LASTEXITCODE -ne 0) { throw "Клон оборвался (сеть?) — запусти скрипт ещё раз, он докачает." }
 }
 Set-Location $Engine
 
